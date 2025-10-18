@@ -1,0 +1,46 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Mis Tareas Pendientes{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex align-items-center mb-4">
+        <h1 class="h2 fw-bold mb-0">Mis Tareas</h1>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <ul class="list-group list-group-flush">
+                {% for task in tasks %}
+                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                    <div>
+                        <a href="{% url 'project-detail' pk=task.project.pk %}" class="fw-bold text-decoration-none text-dark">{{ task.title }}</a>
+                        <br>
+                        <small class="text-muted">
+                            <i class="bi bi-folder2-open"></i> {{ task.project.name }} &middot; 
+                            <i class="bi bi-calendar-event"></i> Límite: {{ task.due_date|date:"d M, Y, P" }}
+                        </small>
+                    </div>
+                    <div>
+                        {% if task.priority == 'critical' %}
+                            <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill">Crítica</span>
+                        {% elif task.priority == 'high' %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Alta</span>
+                        {% elif task.priority == 'medium' %}
+                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">Media</span>
+                        {% else %}
+                             <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Baja</span>
+                        {% endif %}
+                    </div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center p-5">
+                    <p class="h4 text-muted">¡Felicidades!</p>
+                    <p>No tienes tareas pendientes asignadas.</p>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

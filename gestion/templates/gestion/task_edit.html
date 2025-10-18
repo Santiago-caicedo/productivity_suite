@@ -1,0 +1,50 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Editar Tarea: {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex align-items-center mb-4">
+        <a href="{% url 'project-detail' pk=task.project.pk %}" class="btn btn-light me-3"><i class="bi bi-arrow-left"></i></a>
+        <h1 class="h2 fw-bold mb-0">Editar Tarea</h1>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <form method="POST" novalidate>
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label class="form-label">Título</label>
+                    {{ form.title }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Descripción</label>
+                    {{ form.description }}
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Fecha Límite</label>
+                        {{ form.due_date }}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Prioridad</label>
+                        {{ form.priority }}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Responsable</label>
+                        {{ form.assignee }}
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-end">
+                    <a href="{% url 'project-detail' pk=task.project.pk %}" class="btn btn-secondary me-2">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

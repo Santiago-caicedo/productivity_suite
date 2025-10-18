@@ -68,7 +68,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="#">
+                <a class="nav-link {% if request.resolver_match.url_name == 'my-tasks' %}active{% endif %}" href="{% url 'my-tasks' %}">
                     <i class="bi bi-card-checklist"></i>Mis Tareas
                 </a>
             </li>
