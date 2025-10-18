@@ -1,0 +1,87 @@
+# gestion/models.py
+
+from django.db import models
+from django.contrib.auth.models import User
+
+# Entidad 1: Una de TUS empresas o emprendimientos
+class Company(models.Model):
+    name = models.CharField(max_length=200, unique=True, verbose_name="Nombre de la Compañía")
+    description = models.TextField(blank=True, null=True, verbose_name="Descripción")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+
+    class Meta:
+        verbose_name = "Compañía"
+        verbose_name_plural = "Compañías"
+
+    def __str__(self):
+        return self.name
+
+# Entidad 2: Un cliente de una de tus compañías
+class Client(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="clients", verbose_name="Pertenece a la Compañía")
+    name = models.CharField(max_length=200, verbose_name="Nombre del Cliente")
+    contact_person = models.CharField(max_length=200, blank=True, verbose_name="Persona de Contacto")
+    contact_email = models.EmailField(blank=True, verbose_name="Email de Contacto")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
+
+    class Meta:
+        verbose_name = "Cliente"
+        verbose_name_plural = "Clientes"
+
+    def __str__(self):
+        return f"{self.name} ({self.company.name})"
+
+# Entidad 3: Un proyecto para un cliente
+class Project(models.Model):
+    STATUS_CHOICES = [
+        ('planning', 'Planificación'),
+        ('active', 'Activo'),
+        ('completed', 'Completado'),
+        ('on_hold', 'En Pausa'),
+    ]
+
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="projects", verbose_name="Cliente")
+    name = models.CharField(max_length=255, verbose_name="Nombre del Proyecto")
+    description = models.TextField(verbose_name="Descripción Detallada")
+    start_date = models.DateField(verbose_name="Fecha de Inicio")
+    due_date = models.DateField(verbose_name="Fecha de Entrega")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='planning', verbose_name="Estado")
+    assignees = models.ManyToManyField(User, related_name="projects", blank=True, verbose_name="Asignado a")
+
+    class Meta:
+        verbose_name = "Proyecto"
+        verbose_name_plural = "Proyectos"
+
+    def __str__(self):
+        return self.name
+
+# Entidad 4: Una tarea dentro de un proyecto
+class Task(models.Model):
+    PRIORITY_CHOICES = [
+        ('low', 'Baja'),
+        ('medium', 'Media'),
+        ('high', 'Alta'),
+        ('critical', 'Crítica'),
+    ]
+    STATUS_CHOICES = [
+        ('pending', 'Pendiente'),
+        ('in_progress', 'En Progreso'),
+        ('completed', 'Completada'),
+    ]
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="tasks", verbose_name="Proyecto")
+    title = models.CharField(max_length=255, verbose_name="Título de la Tarea")
+    description = models.TextField(blank=True, null=True, verbose_name="Descripción")
+    due_date = models.DateTimeField(verbose_name="Fecha y Hora Límite", null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Estado")
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium', verbose_name="Prioridad")
+    assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks", verbose_name="Responsable")
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Tarea"
+        verbose_name_plural = "Tareas"
+        ordering = ['due_date']
+
+    def __str__(self):
+        return self.title
