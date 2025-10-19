@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Mi Gestor de Proyectos{% endblock %}</title>
+    <title>{% block title %}Productiv.{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
@@ -13,7 +13,6 @@
             background-color: #F7F7F5;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
         }
-
         .sidebar {
             position: fixed;
             top: 0;
@@ -23,35 +22,39 @@
             background-color: #ffffff;
             border-right: 1px solid #EAEAEA;
             padding: 1.5rem;
-            transition: all 0.3s;
         }
-
         .main-content {
-            margin-left: 260px; /* Mismo ancho que la sidebar */
+            margin-left: 260px;
             padding: 2rem;
         }
-
         .sidebar-header {
             margin-bottom: 2rem;
         }
-
         .sidebar .nav-link {
             color: #555;
             font-weight: 500;
             border-radius: 6px;
             margin-bottom: 0.5rem;
         }
-
         .sidebar .nav-link.active, .sidebar .nav-link:hover {
             color: #000;
             background-color: #EAEAEA;
         }
-        
         .sidebar .nav-link .bi {
             margin-right: 1rem;
             font-size: 1.2rem;
         }
-
+        /* ESTILOS PARA LA TARJETA DEL PROYECTO */
+        .card-project {
+            background-color: white;
+            border: 1px solid #EAEAEA;
+            border-radius: 8px;
+            transition: all 0.2s ease-in-out;
+        }
+        .card-project:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
     </style>
 </head>
 <body>
@@ -60,10 +63,9 @@
         <div class="sidebar-header">
             <a class="navbar-brand fw-bold fs-4" href="{% url 'dashboard' %}">🚀 Productiv.</a>
         </div>
-
         <ul class="nav flex-column">
             <li class="nav-item">
-                <a class="nav-link active" href="{% url 'dashboard' %}">
+                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
                     <i class="bi bi-columns-gap"></i>Dashboard
                 </a>
             </li>
@@ -73,21 +75,33 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="#">
+                <a class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}" href="{% url 'calendar' %}">
                     <i class="bi bi-calendar-week"></i>Calendario
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="/admin/">
-                    <i class="bi bi-gear"></i>Admin
+                <a class="nav-link {% if 'company' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'company-list' %}">
+                    <i class="bi bi-buildings"></i> Compañías
                 </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'client-list' %}">
+                    <i class="bi bi-people"></i> Clientes
+                </a>
+            </li>
+            <li class="nav-item mt-auto">
+                <form action="{% url 'logout' %}" method="post" class="w-100">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-link text-start w-100 border-0 bg-transparent">
+                        <i class="bi bi-box-arrow-left"></i>Cerrar Sesión
+                    </button>
+                </form>
             </li>
         </ul>
     </aside>
 
     <main class="main-content">
-        {% block content %}
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>

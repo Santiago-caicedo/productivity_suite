@@ -5,69 +5,122 @@
 {% block content %}
 <div class="container-fluid">
     <div class="mb-4">
-        <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted"><i class="bi bi-arrow-left"></i> Volver al Dashboard</a>
-        <h1 class="h2 fw-bold mt-2">{{ project.name }}</h1>
-        <p class="text-muted">Cliente: {{ project.client.name }} | Fecha de Entrega: {{ project.due_date|date:"d M, Y" }}</p>
-        <p>{{ project.description }}</p>
+        <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver al Dashboard</a>
+        <h1 class="h2 fw-bold mb-0">{{ project.name }}</h1>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-3">
-            <h4 class="fw-bold">Tareas del Proyecto</h4>
-        </div>
-        <div class="card-body">
-            <form method="POST" class="mb-4 p-3 bg-light rounded">
-                {% csrf_token %}
-                <div class="row g-3">
-                    <div class="col-12">
-                        {{ form.title }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small">Fecha Límite</label>
-                        {{ form.due_date }}
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small">Prioridad</label>
-                        {{ form.priority }}
-                    </div>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">Detalles del Proyecto</h5>
+                    <p><strong>Cliente:</strong> {{ project.client.name }}</p>
+                    <p><strong>Fecha de Entrega:</strong> {{ project.due_date|date:"d M, Y" }}</p>
+                    <p class="small">{{ project.description }}</p>
                 </div>
-                <button type="submit" class="btn btn-primary mt-3"><i class="bi bi-plus-lg"></i> Añadir Tarea</button>
-            </form>
+            </div>
+           <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Estadísticas</h5>
+                <ul class="list-unstyled">
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span><i class="bi bi-check-circle-fill text-success me-2"></i>Tareas Completadas</span>
+                        <span class="badge bg-light text-dark rounded-pill">{{ completed_tasks_count }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-clock-fill text-warning me-2"></i>Tareas Pendientes</span>
+                        <span class="badge bg-light text-dark rounded-pill">{{ pending_tasks_count }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        </div>
 
-            <ul class="list-group list-group-flush">
-                {% for task in tasks %}
-                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                    <a href="{% url 'task-toggle-status' pk=task.pk %}" class="text-decoration-none text-dark d-flex align-items-center">
-                        <input class="form-check-input me-3" type="checkbox" {% if task.status == 'completed' %}checked{% endif %} disabled>
-                        
-                        <div {% if task.status == 'completed' %}style="text-decoration: line-through; color: #888;"{% endif %}>
-                            <span class="fw-medium">{{ task.title }}</span>
-                            <br>
-                            <small class="text-muted">
-                                Límite: {{ task.due_date|date:"d M, Y, P" }} - Prioridad: {{ task.get_priority_display }}
-                            </small>
-                        </div>
-                    </a>
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-three-dots"></i>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h4 class="fw-bold mb-3">Tareas del Proyecto</h4>
+                    
+                    <div class="mb-3">
+                        <button type="button" class="form-control text-start text-muted" data-bs-toggle="modal" data-bs-target="#newTaskModal">
+                            <i class="bi bi-plus"></i> Añadir una tarea...
                         </button>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'task-edit' pk=task.pk %}">Editar</a></li>
-                            <li>
-                                <form action="{% url 'task-delete' pk=task.pk %}" method="POST" onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta tarea?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="dropdown-item text-danger">Eliminar</button>
-                                </form>
-                            </li>
-                        </ul>
                     </div>
-                </li>
-                {% empty %}
-                <li class="list-group-item text-center">Aún no hay tareas para este proyecto.</li>
-                {% endfor %}
-            </ul>
+
+                    <ul class="list-group list-group-flush">
+                        {% for task in tasks %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-1">
+                            <a href="{% url 'task-toggle-status' pk=task.pk %}" class="text-decoration-none text-dark d-flex align-items-center">
+                                <input class="form-check-input me-3" type="checkbox" {% if task.status == 'completed' %}checked{% endif %} disabled>
+                                <div {% if task.status == 'completed' %}style="text-decoration: line-through; color: #888;"{% endif %}>
+                                    <span class="fw-medium">{{ task.title }}</span>
+                                    <br>
+                                    <small class="text-muted">
+                                        {{ task.due_date|date:"d M, Y" }}
+                                    </small>
+                                </div>
+                            </a>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-three-dots"></i>
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="{% url 'task-edit' pk=task.pk %}">Editar</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form action="{% url 'task-delete' pk=task.pk %}" method="POST" onsubmit="return confirm('¿Estás seguro de que quieres eliminar esta tarea?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="dropdown-item text-danger">Eliminar</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted border-0">Aún no hay tareas para este proyecto.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
         </div>
     </div>
+</div>
+
+<div class="modal fade" id="newTaskModal" tabindex="-1" aria-labelledby="newTaskModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0">
+        <h1 class="modal-title fs-5 fw-bold" id="newTaskModalLabel">Añadir Nueva Tarea</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label small">Título de la Tarea</label>
+                {{ form.title }}
+            </div>
+            <div class="mb-3">
+                <label class="form-label small">Descripción (opcional)</label>
+                {{ form.description }}
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label small">Fecha Límite</label>
+                    {{ form.due_date }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label small">Prioridad</label>
+                    {{ form.priority }}
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Tarea</button>
+            </div>
+        </form>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

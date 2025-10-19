@@ -1,18 +1,56 @@
 # gestion/views.py
-from django.shortcuts import render
 from django.shortcuts import render, get_object_or_404, redirect
-from .forms import ProjectForm, TaskForm
-from .models import Project, Task
+from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
+from .models import Client, Company, Project, Task
 from django.db.models import Count
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.contrib.auth.forms import UserCreationForm
+from django.urls import reverse_lazy
+from django.views import generic
+from django.urls import reverse
+from datetime import datetime, timedelta
 
+@login_required
 def dashboard_view(request):
+    # --- Métricas para las tarjetas ---
+    
+    # 1. Proyectos activos (no completados)
     active_projects = Project.objects.exclude(status='completed')
+    
+    # 2. Tareas pendientes asignadas al usuario
+    pending_tasks_count = Task.objects.filter(
+        assignee=request.user, 
+        status__in=['pending', 'in_progress']
+    ).count()
+
+    # 3. Tareas que vencen en los próximos 7 días
+    today = datetime.now().date()
+    next_week = today + timedelta(days=7)
+    tasks_due_soon_count = Task.objects.filter(
+        assignee=request.user,
+        status__in=['pending', 'in_progress'],
+        due_date__range=[today, next_week]
+    ).count()
+
+    # --- Datos para el gráfico ---
+    
+    # 4. Agregación de proyectos por estado
+    projects_by_status = Project.objects.values('status').annotate(count=Count('id'))
+    
+    # Formateamos los datos para que Chart.js los entienda
+    status_labels = [item['status'] for item in projects_by_status]
+    status_data = [item['count'] for item in projects_by_status]
+
     context = {
         'projects': active_projects,
+        'active_projects_count': active_projects.count(),
+        'pending_tasks_count': pending_tasks_count,
+        'tasks_due_soon_count': tasks_due_soon_count,
+        'status_labels': status_labels,
+        'status_data': status_data,
     }
     return render(request, 'gestion/dashboard.html', context)
-
 # VISTA 2: La nueva vista para crear proyectos
 def project_create_view(request):
     # Si el método es POST, significa que el usuario ha enviado el formulario
@@ -31,33 +69,34 @@ def project_create_view(request):
     return render(request, 'gestion/project_create.html', context)
 
 
+@login_required
 def project_detail_view(request, pk):
-    # Obtenemos el proyecto específico o mostramos un error 404 si no existe
     project = get_object_or_404(Project, pk=pk)
     
-    # Si el formulario de nueva tarea es enviado...
     if request.method == 'POST':
-        form = TaskForm(request.POST)
+        form = TaskCreateForm(request.POST)
         if form.is_valid():
-            # Crea el objeto tarea pero no lo guardes en la BD todavía
             task = form.save(commit=False)
-            # Asigna el proyecto actual a la tarea
             task.project = project
-            # Ahora sí, guarda la tarea en la BD
+            task.assignee = request.user 
             task.save()
-            # Redirige a la misma página para ver la nueva tarea en la lista
             return redirect('project-detail', pk=project.pk)
     else:
-        # Si es una petición GET, solo muestra un formulario vacío
-        form = TaskForm()
+        form = TaskCreateForm()
 
-    # Obtenemos todas las tareas asociadas a este proyecto
     tasks = project.tasks.all()
     
+    # --- 👇 INICIO DE LA CORRECCIÓN LÓGICA 👇 ---
+    completed_tasks_count = tasks.filter(status='completed').count()
+    pending_tasks_count = tasks.exclude(status='completed').count()
+    # --- 👆 FIN DE LA CORRECCIÓN LÓGICA 👆 ---
+
     context = {
         'project': project,
         'tasks': tasks,
-        'form': form, # Pasamos el formulario al template
+        'form': form,
+        'completed_tasks_count': completed_tasks_count, # Nuevo dato para la plantilla
+        'pending_tasks_count': pending_tasks_count,   # Nuevo dato para la plantilla
     }
     
     return render(request, 'gestion/project_detail.html', context)
@@ -97,18 +136,15 @@ def toggle_task_status_view(request, pk):
 @login_required
 def edit_task_view(request, pk):
     task = get_object_or_404(Task, pk=pk)
-    
-    # Si el método es POST, el usuario envió el formulario editado
     if request.method == 'POST':
-        # Pasamos 'instance=task' para decirle al formulario que estamos editando un objeto existente
-        form = TaskForm(request.POST, instance=task)
+        # Usamos el formulario de EDICIÓN
+        form = TaskEditForm(request.POST, instance=task)
         if form.is_valid():
-            form.save() # Guardamos los cambios
-            # Redirigimos de vuelta a la página del proyecto
+            form.save()
             return redirect('project-detail', pk=task.project.pk)
-    # Si es GET, mostramos el formulario con los datos actuales de la tarea
     else:
-        form = TaskForm(instance=task)
+        # Mostramos el formulario de EDICIÓN con los datos de la tarea
+        form = TaskEditForm(instance=task)
 
     context = {
         'form': form,
@@ -129,3 +165,150 @@ def delete_task_view(request, pk):
     
     # Redirigimos de vuelta al proyecto
     return redirect('project-detail', pk=project_pk)
+
+
+# --- VISTAS DE GESTIÓN DE COMPAÑÍAS ---
+
+@login_required
+def company_list_view(request):
+    companies = Company.objects.all()
+    context = {'companies': companies}
+    return render(request, 'gestion/company_list.html', context)
+
+@login_required
+def company_create_view(request):
+    if request.method == 'POST':
+        form = CompanyForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('company-list')
+    else:
+        form = CompanyForm()
+    context = {'form': form}
+    return render(request, 'gestion/company_form.html', context)
+
+@login_required
+def company_edit_view(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+    if request.method == 'POST':
+        form = CompanyForm(request.POST, instance=company)
+        if form.is_valid():
+            form.save()
+            return redirect('company-list')
+    else:
+        form = CompanyForm(instance=company)
+    context = {'form': form, 'company': company}
+    return render(request, 'gestion/company_form.html', context)
+
+@login_required
+def company_delete_view(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+    if request.method == 'POST':
+        company.delete()
+        return redirect('company-list')
+    context = {'company': company}
+    return render(request, 'gestion/company_confirm_delete.html', context)
+
+
+# --- VISTAS DE GESTIÓN DE CLIENTES ---
+
+@login_required
+def client_list_view(request):
+    clients = Client.objects.all().select_related('company') # Optimización para cargar la compañía
+    context = {'clients': clients}
+    return render(request, 'gestion/client_list.html', context)
+
+@login_required
+def client_create_view(request):
+    if request.method == 'POST':
+        form = ClientForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('client-list')
+    else:
+        form = ClientForm()
+    context = {'form': form}
+    return render(request, 'gestion/client_form.html', context)
+
+@login_required
+def client_edit_view(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    if request.method == 'POST':
+        form = ClientForm(request.POST, instance=client)
+        if form.is_valid():
+            form.save()
+            return redirect('client-list')
+    else:
+        form = ClientForm(instance=client)
+    context = {'form': form, 'client': client}
+    return render(request, 'gestion/client_form.html', context)
+
+@login_required
+def client_delete_view(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    if request.method == 'POST':
+        client.delete()
+        return redirect('client-list')
+    context = {'client': client}
+    return render(request, 'gestion/client_confirm_delete.html', context)
+
+
+
+# --- VISTAS DEL CALENDARIO ---
+
+@login_required
+def calendar_view(request):
+    """
+    Esta vista solo se encarga de renderizar la página HTML
+    donde vivirá nuestro calendario.
+    """
+    return render(request, 'gestion/calendar.html')
+
+@login_required
+def calendar_events_api(request):
+    """
+    Esta vista actúa como una API. Proporciona los datos de los eventos
+    en formato JSON que FullCalendar puede interpretar.
+    """
+    # Obtenemos todos los proyectos con fecha de entrega
+    projects = Project.objects.filter(due_date__isnull=False)
+    # Obtenemos todas las tareas con fecha de entrega
+    tasks = Task.objects.filter(due_date__isnull=False)
+
+    events = []
+
+    # Agregamos los proyectos a la lista de eventos
+    for project in projects:
+        events.append({
+            'title': f"Proyecto: {project.name}",
+            'start': project.due_date.isoformat(),
+            'url': reverse('project-detail', args=[project.pk]),
+            'allDay': True, # Los proyectos se marcan como eventos de todo el día
+            'backgroundColor': '#0d6efd', # Azul
+            'borderColor': '#0d6efd'
+        })
+
+    # Agregamos las tareas a la lista de eventos
+    for task in tasks:
+        events.append({
+            'title': task.title,
+            'start': task.due_date.isoformat(),
+            'url': reverse('project-detail', args=[task.project.pk]),
+            'backgroundColor': '#198754' if task.status == 'completed' else '#dc3545', # Verde si está completa, rojo si no
+            'borderColor': '#198754' if task.status == 'completed' else '#dc3545'
+        })
+
+    return JsonResponse(events, safe=False)
+
+
+
+def register_view(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('login') # Redirige al login después de un registro exitoso
+    else:
+        form = UserCreationForm()
+    
+    return render(request, 'registration/register.html', {'form': form})

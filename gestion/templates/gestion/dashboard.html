@@ -5,51 +5,134 @@
 {% block content %}
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 fw-bold">Dashboard de Proyectos</h1>
+        <h1 class="h2 fw-bold">Dashboard</h1>
         <a href="{% url 'project-create' %}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Nuevo Proyecto
         </a>
     </div>
 
-    <div class="row">
-        {% for project in projects %}
-        <div class="col-lg-4 col-md-6 mb-4">
-            <a href="{% url 'project-detail' pk=project.pk %}" class="text-decoration-none text-dark">
-                <div class="card-project p-3 h-100 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold mb-0">{{ project.name }}</h5>
-                        {% if project.status == 'active' %}
-                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Activo</span>
-                        {% elif project.status == 'planning' %}
-                            <span class="badge bg-info-subtle text-info-emphasis rounded-pill">Planificación</span>
-                        {% elif project.status == 'on_hold' %}
-                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">En Pausa</span>
-                        {% endif %}
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center">
+                    <div class="fs-2 text-primary me-3"><i class="bi bi-folder2-open"></i></div>
+                    <div>
+                        <h3 class="fw-bold mb-0">{{ active_projects_count }}</h3>
+                        <span class="text-muted">Proyectos Activos</span>
                     </div>
-
-                    <p class="mb-3 text-muted small">
-                        <i class="bi bi-building"></i> {{ project.client.name }}
-                    </p>
-
-                    <p class="small flex-grow-1">{{ project.description|truncatewords:20 }}</p>
-
-                    <div class="mt-auto">
-                        <div class="d-flex justify-content-between mt-1">
-                            <small class="text-muted">Tareas: {{ project.tasks.count }}</small>
-                            <small class="text-muted fw-bold">Entrega: {{ project.due_date|date:"d M, Y" }}</small>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        {% empty %}
-            <div class="col-12">
-                <div class="card p-5 text-center shadow-sm">
-                    <p class="h4">¡No tienes proyectos activos!</p>
-                    <p class="text-muted">Crea tu primer proyecto para empezar a gestionar tu trabajo.</p>
                 </div>
             </div>
-        {% endfor %}
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex align-items-center">
+                    <div class="fs-2 text-warning me-3"><i class="bi bi-card-checklist"></i></div>
+                    <div>
+                        <h3 class="fw-bold mb-0">{{ pending_tasks_count }}</h3>
+                        <span class="text-muted">Tareas Pendientes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                 <div class="d-flex align-items-center">
+                    <div class="fs-2 text-danger me-3"><i class="bi bi-clock-history"></i></div>
+                    <div>
+                        <h3 class="fw-bold mb-0">{{ tasks_due_soon_count }}</h3>
+                        <span class="text-muted">Vencen esta semana</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <h4 class="fw-bold mb-3">Proyectos Recientes</h4>
+            <div class="row">
+                {% for project in projects|slice:":6" %}
+                <div class="col-md-6 mb-4">
+                    <a href="{% url 'project-detail' pk=project.pk %}" class="text-decoration-none text-dark">
+                        <div class="card-project p-3 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="fw-bold mb-0">{{ project.name }}</h5>
+                                {% if project.status == 'active' %}
+                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Activo</span>
+                                {% elif project.status == 'planning' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill">Planificación</span>
+                                {% elif project.status == 'on_hold' %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">En Pausa</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="mb-3 text-muted small">
+                                <i class="bi bi-building"></i> {{ project.client.name }}
+                            </p>
+
+                            <p class="small flex-grow-1">{{ project.description|truncatewords:20 }}</p>
+
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small class="text-muted">Tareas: {{ project.tasks.count }}</small>
+                                    <small class="text-muted fw-bold">Entrega: {{ project.due_date|date:"d M, Y" }}</small>
+                                </div>
+                            </div>
+                            </div>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="card p-5 text-center shadow-sm">
+                        <p class="h4">¡No tienes proyectos activos!</p>
+                        <p class="text-muted">Crea tu primer proyecto para empezar a gestionar tu trabajo.</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <h4 class="fw-bold mb-3">Proyectos por Estado</h4>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <canvas id="projectsByStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const ctx = document.getElementById('projectsByStatusChart');
+  
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: {{ status_labels|safe }},
+      datasets: [{
+        label: 'Proyectos',
+        data: {{ status_data|safe }},
+        backgroundColor: [
+          'rgba(13, 110, 253, 0.7)',
+          'rgba(255, 193, 7, 0.7)',
+          'rgba(13, 202, 240, 0.7)',
+          'rgba(25, 135, 84, 0.7)'
+        ],
+        borderColor: '#fff',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'top',
+        },
+      }
+    }
+  });
+});
+</script>
 {% endblock %}

@@ -1,15 +1,25 @@
 # gestion/forms.py (nuevo archivo)
 from django import forms
-from .models import Project, Task
+from .models import Client, Company, Project, Task
 
-class TaskForm(forms.ModelForm):
+
+class TaskCreateForm(forms.ModelForm):
+    class Meta:
+        model = Task
+        fields = ['title', 'description', 'due_date', 'priority']
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Diseñar el mockup inicial'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Añadir más detalles...'}),
+            'due_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'priority': forms.Select(attrs={'class': 'form-select'}),
+        }
+        
+class TaskEditForm(forms.ModelForm):
     class Meta:
         model = Task
         fields = ['title', 'description', 'due_date', 'priority', 'assignee']
-        
-        # Añadimos widgets para que se vea genial con Bootstrap
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Diseñar el mockup inicial'}),
+            'title': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'due_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'priority': forms.Select(attrs={'class': 'form-select'}),
@@ -38,4 +48,36 @@ class ProjectForm(forms.ModelForm):
             'description': 'Descripción detallada del Proyecto',
             'start_date': 'Fecha de Inicio',
             'due_date': 'Fecha de Entrega Estimada',
+        }
+
+
+class CompanyForm(forms.ModelForm):
+    class Meta:
+        model = Company
+        fields = ['name', 'description']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Vado Systems S.A.S.'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+        }
+        labels = {
+            'name': 'Nombre de la Compañía',
+            'description': 'Descripción o notas',
+        }
+
+
+class ClientForm(forms.ModelForm):
+    class Meta:
+        model = Client
+        fields = ['company', 'name', 'contact_person', 'contact_email']
+        widgets = {
+            'company': forms.Select(attrs={'class': 'form-select'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Laboratorios Smart'}),
+            'contact_person': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Dra. Ana María'}),
+            'contact_email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'ejemplo@correo.com'}),
+        }
+        labels = {
+            'company': '¿A qué compañía pertenece este cliente?',
+            'name': 'Nombre del Cliente',
+            'contact_person': 'Persona de Contacto',
+            'contact_email': 'Email de Contacto',
         }

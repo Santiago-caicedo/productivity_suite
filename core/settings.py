@@ -128,3 +128,7 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = '/admin/login/'
+
+LOGIN_REDIRECT_URL = '/'  # Después del login, ir al dashboard.
+LOGOUT_REDIRECT_URL = 'login' # Después del logout, ir al login.
+LOGIN_URL = 'login' # Si un usuario no logueado intenta acceder a una página protegida, se le envía aquí.
