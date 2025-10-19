@@ -1,0 +1,54 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Resultados de búsqueda para "{{ query }}"{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h2 fw-bold mb-4">Resultados para: <span class="text-primary">"{{ query }}"</span></h1>
+
+    <h4 class="mb-3">Proyectos ({{ projects.count }})</h4>
+    {% if projects %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="list-group list-group-flush">
+                {% for project in projects %}
+                <a href="{% url 'project-detail' pk=project.pk %}" class="list-group-item list-group-item-action">
+                    <strong>{{ project.name }}</strong> <small class="text-muted">en {{ project.client.name }}</small>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <p class="text-muted">No se encontraron proyectos.</p>
+    {% endif %}
+
+    <h4 class="mb-3">Tareas ({{ tasks.count }})</h4>
+    {% if tasks %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="list-group list-group-flush">
+                {% for task in tasks %}
+                <a href="{% url 'project-detail' pk=task.project.pk %}" class="list-group-item list-group-item-action">
+                    <strong>{{ task.title }}</strong> <small class="text-muted">en {{ task.project.name }}</small>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <p class="text-muted">No se encontraron tareas.</p>
+    {% endif %}
+
+    <h4 class="mb-3">Clientes ({{ clients.count }})</h4>
+    {% if clients %}
+        <div class="card border-0 shadow-sm">
+            <div class="list-group list-group-flush">
+                {% for client in clients %}
+                <div class="list-group-item">
+                    <strong>{{ client.name }}</strong> <small class="text-muted">de {{ client.company.name }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <p class="text-muted">No se encontraron clientes.</p>
+    {% endif %}
+</div>
+{% endblock %}

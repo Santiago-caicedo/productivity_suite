@@ -3,6 +3,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
 from .models import Client, Company, Notification, Project, Task
 from django.db.models import Count
+from django.db.models import Q
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.contrib.auth.forms import UserCreationForm
@@ -331,3 +332,35 @@ def mark_notifications_as_read_view(request):
         return JsonResponse({'status': 'ok'})
     # Si no es POST, devolvemos un error
     return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=405)
+
+
+# VISTA PARA LA BÚSQUEDA GLOBAL
+@login_required
+def search_view(request):
+    # Obtenemos el término de búsqueda de la URL (?q=...)
+    query = request.GET.get('q')
+    
+    # Preparamos los contextos para los resultados
+    projects = Project.objects.none() # QuerySet vacío por defecto
+    tasks = Task.objects.none()
+    clients = Client.objects.none()
+
+    if query:
+        # Buscamos en Proyectos por nombre o descripción
+        projects = Project.objects.filter(
+            Q(name__icontains=query) | Q(description__icontains=query)
+        )
+        # Buscamos en Tareas por título o descripción (y que pertenezcan al usuario)
+        tasks = Task.objects.filter(
+            (Q(title__icontains=query) | Q(description__icontains=query)) & Q(assignee=request.user)
+        )
+        # Buscamos en Clientes por nombre
+        clients = Client.objects.filter(name__icontains=query)
+
+    context = {
+        'query': query,
+        'projects': projects,
+        'tasks': tasks,
+        'clients': clients,
+    }
+    return render(request, 'gestion/search_results.html', context)
