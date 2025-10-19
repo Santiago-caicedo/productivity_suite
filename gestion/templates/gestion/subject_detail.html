@@ -1,0 +1,62 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Detalle de {{ subject.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <a href="{% url 'semester-detail' pk=subject.semester.pk %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver a {{ subject.semester.name }}</a>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 fw-bold mb-0">{{ subject.name }}</h1>
+                <p class="text-muted">Profesor: {{ subject.professor }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">Apuntes</h4>
+                <a href="{% url 'note-create' subject_pk=subject.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nuevo Apunte</a>
+            </div>
+            <div class="card border-0 shadow-sm">
+                <div class="list-group list-group-flush">
+                    {% for note in notes %}
+                    <a href="{% url 'note-detail' pk=note.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 fw-bold">{{ note.title }}</h6>
+                            {% if note.attachment %}
+                                <i class="bi bi-paperclip" title="Este apunte tiene un archivo adjunto"></i>
+                            {% endif %}
+                        </div>
+                        <p class="mb-1 small text-muted">{{ note.content|truncatewords:20 }}</p>
+                    </a>
+                    {% empty %}
+                    <div class="list-group-item text-center p-4 text-muted">No hay apuntes para esta materia.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">Exámenes</h4>
+                <a href="#" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg"></i> Nuevo Examen</a>
+            </div>
+             <div class="card border-0 shadow-sm">
+                <div class="list-group list-group-flush">
+                    {% for exam in exams %}
+                    <div class="list-group-item">
+                        <h6 class="mb-1 fw-bold">{{ exam.title }}</h6>
+                        <p class="mb-0 small text-muted"><i class="bi bi-calendar-event"></i> {{ exam.exam_date|date:"d M, Y - P" }}</p>
+                    </div>
+                    {% empty %}
+                    <div class="list-group-item text-center p-4 text-muted">No hay exámenes registrados.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

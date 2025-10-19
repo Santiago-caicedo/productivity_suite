@@ -164,3 +164,64 @@ def create_or_update_user_profile(sender, instance, created, **kwargs):
             instance.profile.save()
         except Profile.DoesNotExist:
             Profile.objects.create(user=instance)
+
+
+
+# ==============================================================================
+# INICIO DE LOS MODELOS DEL ESPACIO DE TRABAJO "UNIVERSIDAD"
+# ==============================================================================
+
+class Semester(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='semesters')
+    name = models.CharField(max_length=100, verbose_name="Nombre del Semestre (ej: 2025-02)")
+    start_date = models.DateField(verbose_name="Fecha de Inicio")
+    end_date = models.DateField(verbose_name="Fecha de Fin")
+
+    class Meta:
+        verbose_name = "Semestre"
+        verbose_name_plural = "Semestres"
+
+    def __str__(self):
+        return self.name
+
+class Subject(models.Model):
+    semester = models.ForeignKey(Semester, on_delete=models.CASCADE, related_name='subjects')
+    name = models.CharField(max_length=200, verbose_name="Nombre de la Materia")
+    professor = models.CharField(max_length=200, blank=True, verbose_name="Profesor")
+
+    class Meta:
+        verbose_name = "Materia"
+        verbose_name_plural = "Materias"
+
+    def __str__(self):
+        return self.name
+
+class Note(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notes')
+    # Una nota puede pertenecer a una materia O a un proyecto. ¡Es un modelo reutilizable!
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='notes', null=True, blank=True)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='notes', null=True, blank=True)
+    title = models.CharField(max_length=255, verbose_name="Título")
+    content = models.TextField(verbose_name="Contenido", blank=True)
+    attachment = models.FileField(upload_to='notes_attachments/', null=True, blank=True, verbose_name="Archivo Adjunto")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Apunte"
+        verbose_name_plural = "Apuntes"
+
+    def __str__(self):
+        return self.title
+
+class Exam(models.Model):
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='exams')
+    title = models.CharField(max_length=255, verbose_name="Título del Examen (ej: Parcial 1)")
+    exam_date = models.DateTimeField(verbose_name="Fecha y Hora del Examen")
+    grade = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name="Calificación")
+
+    class Meta:
+        verbose_name = "Examen"
+        verbose_name_plural = "Exámenes"
+
+    def __str__(self):
+        return self.title

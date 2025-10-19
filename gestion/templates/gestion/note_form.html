@@ -1,0 +1,28 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}{% if note %}Editar Apunte{% else %}Nuevo Apunte{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        {% if note %}
+            <a href="{% url 'note-detail' pk=note.pk %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver al Apunte</a>
+        {% else %}
+            <a href="{% url 'subject-detail' pk=subject.pk %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver a {{ subject.name }}</a>
+        {% endif %}
+        <h1 class="h2 fw-bold mb-0">{% if note %}Editar Apunte{% else %}Nuevo Apunte{% endif %}</h1>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

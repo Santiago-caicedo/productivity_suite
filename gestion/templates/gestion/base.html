@@ -126,10 +126,10 @@
 
             <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted text-uppercase">Espacios</h6>
             <ul class="nav flex-column">
-                {% for workspace in workspaces %}
+                {% for ws in workspaces %} {# Renombramos a 'ws' para evitar conflictos #}
                 <li class="nav-item">
-                    <a class="nav-link" href="#"> 
-                        <i class="{{ workspace.icon }}"></i>{{ workspace.name }}
+                    <a class="nav-link {% if workspace and workspace.pk == ws.pk %}active{% endif %}" href="{% url 'workspace-detail' pk=ws.pk %}"> 
+                        <i class="{{ ws.icon }}"></i>{{ ws.name }}
                     </a>
                 </li>
                 {% endfor %}

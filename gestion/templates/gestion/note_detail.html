@@ -1,0 +1,51 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}{{ note.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <a href="{% url 'subject-detail' pk=note.subject.pk %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver a {{ note.subject.name }}</a>
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="h2 fw-bold mb-0">{{ note.title }}</h1>
+            <div>
+                <a href="{% url 'note-edit' pk=note.pk %}" class="btn btn-outline-secondary">Editar</a>
+                <a href="{% url 'note-delete' pk=note.pk %}" class="btn btn-outline-danger">Eliminar</a>
+            </div>
+        </div>
+        <small class="text-muted">Creado: {{ note.created_at|date:"d M, Y" }}</small>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% if note.attachment %}
+            <div class="mb-4 p-3 bg-light rounded">
+                <h6 class="fw-bold">Archivo Adjunto</h6>
+                <a href="{{ note.attachment.url }}" target="_blank" class="btn btn-primary">
+                    <i class="bi bi-download me-2"></i> Descargar Archivo ({{ note.attachment.name|cut:"notes_attachments/" }})
+                </a>
+            </div>
+            {% endif %}
+
+            {% if note.content %}
+            <h6 class="fw-bold">Contenido</h6>
+            <div class="note-content">
+                {{ note.content|linebreaks }}
+            </div>
+            {% endif %}
+
+            {% if not note.attachment and not note.content %}
+            <p class="text-muted">Este apunte no tiene contenido ni archivos adjuntos.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilo simple para el contenido del apunte */
+    .note-content p {
+        margin-bottom: 1em;
+    }
+</style>
+
+{% endblock %}

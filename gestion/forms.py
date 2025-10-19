@@ -1,6 +1,6 @@
 # gestion/forms.py (nuevo archivo)
 from django import forms
-from .models import Client, Company, Project, Task
+from .models import Client, Company, Note, Project, Task
 
 
 class TaskCreateForm(forms.ModelForm):
@@ -13,7 +13,7 @@ class TaskCreateForm(forms.ModelForm):
             'due_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'priority': forms.Select(attrs={'class': 'form-select'}),
         }
-        
+
 class TaskEditForm(forms.ModelForm):
     class Meta:
         model = Task
@@ -80,4 +80,19 @@ class ClientForm(forms.ModelForm):
             'name': 'Nombre del Cliente',
             'contact_person': 'Persona de Contacto',
             'contact_email': 'Email de Contacto',
+        }
+
+
+class NoteForm(forms.ModelForm):
+    class Meta:
+        model = Note
+        fields = ['title', 'content', 'attachment']
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Título del apunte'}),
+            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 5, 'placeholder': 'Escribe tus notas aquí (opcional)...'}),
+            'attachment': forms.FileInput(attrs={'class': 'form-control'}),
+        }
+        labels = {
+            'title': 'Título',
+            'content': 'Contenido',
         }

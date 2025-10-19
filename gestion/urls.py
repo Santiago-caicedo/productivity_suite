@@ -1,6 +1,6 @@
 # gestion/urls.py (nuevo archivo)
 from django.urls import path
-from .views import add_to_inbox_view, calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, inbox_view, mark_notifications_as_read_view, process_inbox_item_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view, update_planned_date_view, weekly_planner_view
+from .views import add_to_inbox_view, calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, inbox_view, mark_notifications_as_read_view, note_create_view, note_delete_view, note_detail_view, note_edit_view, process_inbox_item_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, semester_detail_view, subject_detail_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view, update_planned_date_view, weekly_planner_view, workspace_detail_view
 
 urlpatterns = [
     path('', dashboard_view, name='dashboard'),
@@ -46,6 +46,16 @@ urlpatterns = [
 
     path('api/inbox/process/<int:pk>/', process_inbox_item_view, name='process-inbox-item'),
 
-    
+    path('espacio/<int:pk>/', workspace_detail_view, name='workspace-detail'),
+
+    path('semestres/<int:pk>/', semester_detail_view, name='semester-detail'),
+
+    path('materias/<int:pk>/', subject_detail_view, name='subject-detail'),
+
+    # 👇 Nuevas URLs para la gestión de Apuntes 👇
+    path('materia/<int:subject_pk>/nuevo-apunte/', note_create_view, name='note-create'),
+    path('apuntes/<int:pk>/', note_detail_view, name='note-detail'),
+    path('apuntes/<int:pk>/editar/', note_edit_view, name='note-edit'),
+    path('apuntes/<int:pk>/eliminar/', note_delete_view, name='note-delete'),
 
 ]

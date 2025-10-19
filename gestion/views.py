@@ -1,8 +1,8 @@
 # gestion/views.py
 import json
 from django.shortcuts import render, get_object_or_404, redirect
-from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
-from .models import Client, Company, InboxItem, Notification, Project, Task, Profile, Workspace   
+from .forms import ClientForm, CompanyForm, NoteForm, ProjectForm, TaskCreateForm, TaskEditForm
+from .models import Client, Company, InboxItem, Note, Notification, Project, Semester, Subject, Task, Profile, Workspace   
 from django.db.models import Count
 from django.db.models import Q
 from django.utils import timezone
@@ -663,3 +663,102 @@ def process_inbox_item_view(request, pk):
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
 
     return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)
+
+
+
+@login_required
+def workspace_detail_view(request, pk):
+    workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
+    
+    # Por ahora, nos enfocamos en la lógica para la Universidad
+    if workspace.name == "Universidad":
+        semesters = Semester.objects.filter(user=request.user).order_by('-start_date')
+        
+        context = {
+            'workspace': workspace,
+            'semesters': semesters,
+        }
+        # Renderizamos una plantilla específica para la universidad
+        return render(request, 'gestion/workspace_university_dashboard.html', context)
+
+    # En el futuro, aquí podríamos añadir lógica para otros workspaces
+    # if workspace.name == "Empresas":
+    #     return redirect('project-list') # Por ejemplo
+
+    # Si no es un workspace especial, por ahora redirigimos al dashboard principal
+    return redirect('dashboard')
+
+
+@login_required
+def semester_detail_view(request, pk):
+    semester = get_object_or_404(Semester, pk=pk, user=request.user)
+    # Obtenemos todas las materias de este semestre, ordenadas por nombre
+    subjects = semester.subjects.all().order_by('name')
+    
+    context = {
+        'semester': semester,
+        'subjects': subjects,
+    }
+    return render(request, 'gestion/semester_detail.html', context)
+
+
+
+
+@login_required
+def subject_detail_view(request, pk):
+    subject = get_object_or_404(Subject, pk=pk, semester__user=request.user)
+    notes = subject.notes.all().order_by('-created_at')
+    exams = subject.exams.all().order_by('exam_date')
+    
+    context = {
+        'subject': subject,
+        'notes': notes,
+        'exams': exams,
+    }
+    return render(request, 'gestion/subject_detail.html', context)
+
+
+# --- VISTAS PARA LA GESTIÓN DE APUNTES ---
+
+@login_required
+def note_create_view(request, subject_pk):
+    subject = get_object_or_404(Subject, pk=subject_pk, semester__user=request.user)
+    if request.method == 'POST':
+        
+        form = NoteForm(request.POST, request.FILES)
+        if form.is_valid():
+            note = form.save(commit=False)
+            note.user = request.user
+            note.subject = subject
+            note.save()
+            return redirect('subject-detail', pk=subject.pk)
+    else:
+        form = NoteForm()
+    return render(request, 'gestion/note_form.html', {'form': form, 'subject': subject})
+
+@login_required
+def note_detail_view(request, pk):
+    note = get_object_or_404(Note, pk=pk, user=request.user)
+    return render(request, 'gestion/note_detail.html', {'note': note})
+
+@login_required
+def note_edit_view(request, pk):
+    note = get_object_or_404(Note, pk=pk, user=request.user)
+    if request.method == 'POST':
+        # 👇 Añadimos request.FILES aquí también 👇
+        form = NoteForm(request.POST, request.FILES, instance=note)
+        if form.is_valid():
+            form.save()
+            return redirect('note-detail', pk=note.pk)
+    else:
+        form = NoteForm(instance=note)
+    return render(request, 'gestion/note_form.html', {'form': form, 'note': note})
+
+@login_required
+def note_delete_view(request, pk):
+    note = get_object_or_404(Note, pk=pk, user=request.user)
+    subject_pk = note.subject.pk
+    if request.method == 'POST':
+        note.delete()
+        return redirect('subject-detail', pk=subject_pk)
+    return render(request, 'gestion/note_confirm_delete.html', {'note': note})
