@@ -33,6 +33,19 @@ class Client(models.Model):
     def __str__(self):
         return f"{self.name} ({self.company.name})"
 
+class Workspace(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='workspaces')
+    name = models.CharField(max_length=100, verbose_name="Nombre del Espacio")
+    icon = models.CharField(max_length=50, blank=True, null=True, verbose_name="Ícono (ej: 🎓)") # Para usar con Bootstrap Icons o Emojis
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Espacio de Trabajo"
+        verbose_name_plural = "Espacios de Trabajo"
+
+    def __str__(self):
+        return self.name
+
 # Entidad 3: Un proyecto para un cliente
 class Project(models.Model):
     STATUS_CHOICES = [
@@ -42,6 +55,7 @@ class Project(models.Model):
         ('on_hold', 'En Pausa'),
     ]
 
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='projects', null=True, blank=True, verbose_name="Espacio de Trabajo")
     client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="projects", verbose_name="Cliente")
     name = models.CharField(max_length=255, verbose_name="Nombre del Proyecto")
     description = models.TextField(verbose_name="Descripción Detallada")
@@ -56,6 +70,22 @@ class Project(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# 3. NUEVO MODELO: El Inbox Universal para capturar ideas rápidamente
+class InboxItem(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='inbox_items')
+    description = models.TextField(verbose_name="Descripción")
+    is_processed = models.BooleanField(default=False, verbose_name="Procesado")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Elemento de Bandeja de Entrada"
+        verbose_name_plural = "Elementos de Bandeja de Entrada"
+
+    def __str__(self):
+        return self.description[:50]
 
 # Entidad 4: Una tarea dentro de un proyecto
 class Task(models.Model):

@@ -2,7 +2,7 @@
 import json
 from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
-from .models import Client, Company, Notification, Project, Task, Profile   
+from .models import Client, Company, InboxItem, Notification, Project, Task, Profile, Workspace   
 from django.db.models import Count
 from django.db.models import Q
 from django.utils import timezone
@@ -567,4 +567,99 @@ def update_planned_date_view(request):
             return JsonResponse({'status': 'ok', 'message': 'Fecha actualizada.'})
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)
+
+
+
+# VISTA PARA LA PÁGINA DE LA BANDEJA DE ENTRADA
+@login_required
+def inbox_view(request):
+    items = InboxItem.objects.filter(user=request.user, is_processed=False)
+    workspaces = Workspace.objects.filter(user=request.user)
+    
+    # --- LÍNEA CORREGIDA ---
+    # Antes, la línea intentaba un filtro complejo e incorrecto.
+    # Ahora, simplemente obtenemos todos los clientes, que es lo que necesitamos.
+    all_clients = Client.objects.all()
+
+    context = {
+        'items': items,
+        'workspaces': workspaces,
+        'all_clients': all_clients,
+    }
+    return render(request, 'gestion/inbox.html', context)
+
+# VISTA/API PARA LA CAPTURA RÁPIDA
+@login_required
+def add_to_inbox_view(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            description = data.get('description')
+            if description:
+                InboxItem.objects.create(user=request.user, description=description)
+                return JsonResponse({'status': 'ok', 'message': 'Idea capturada.'})
+            else:
+                return JsonResponse({'status': 'error', 'message': 'La descripción no puede estar vacía.'}, status=400)
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)
+
+
+
+@login_required
+def process_inbox_item_view(request, pk):
+    item = get_object_or_404(InboxItem, pk=pk, user=request.user)
+
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            action = data.get('action')
+
+            # --- LÓGICA PARA CONVERTIR A TAREA (ya existente) ---
+            if action == 'to_task':
+                project_id = data.get('project_id')
+                if not project_id:
+                    return JsonResponse({'status': 'error', 'message': 'Se requiere un proyecto.'}, status=400)
+
+                Task.objects.create(
+                    assignee=request.user,
+                    title=item.description[:255],
+                    project_id=project_id,
+                )
+
+            # --- NUEVA LÓGICA PARA CONVERTIR A PROYECTO ---
+            elif action == 'to_project':
+                workspace_id = data.get('workspace_id')
+                client_id = data.get('client_id')
+                if not workspace_id or not client_id:
+                    return JsonResponse({'status': 'error', 'message': 'Se requiere un Espacio de Trabajo y un Cliente.'}, status=400)
+
+                Project.objects.create(
+                    workspace_id=workspace_id,
+                    client_id=client_id,
+                    name=item.description[:255],
+                    description=item.description, # Usamos la descripción completa aquí
+                    start_date=date.today(), # Ponemos la fecha de hoy por defecto
+                    due_date=date.today() + timedelta(days=14) # Y una fecha de entrega en 2 semanas
+                )
+
+            # --- NUEVA LÓGICA PARA DESCARTAR ---
+            elif action == 'delete':
+                item.delete()
+                return JsonResponse({'status': 'ok', 'message': 'Item descartado.'})
+
+            else:
+                 return JsonResponse({'status': 'error', 'message': 'Acción no válida.'}, status=400)
+
+            # Si no fue 'delete', marcamos como procesado
+            if action != 'delete':
+                item.is_processed = True
+                item.save()
+
+            return JsonResponse({'status': 'ok', 'message': f'Item procesado como {action}.'})
+
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
     return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)

@@ -64,6 +64,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'gestion.context_processors.notifications_context',
+                'gestion.context_processors.workspaces_context',
             ],
         },
     },

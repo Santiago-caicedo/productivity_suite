@@ -1,0 +1,168 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Bandeja de Entrada{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2 fw-bold">Bandeja de Entrada</h1>
+        <span class="badge bg-light text-dark rounded-pill fs-6">{{ items.count }} sin procesar</span>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="list-group list-group-flush">
+                {% for item in items %}
+                <div class="list-group-item inbox-item" id="inbox-item-{{ item.pk }}">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 d-flex align-items-center">
+                            <input class="form-check-input me-3" type="checkbox" disabled>
+                            <p class="mb-0 fw-medium item-description">{{ item.description }}</p>
+                        </div>
+                        <div class="ms-auto d-flex align-items-center">
+                            <span class="text-muted small item-date me-3">{{ item.created_at|date:"d M" }}</span>
+                            <div class="item-actions">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        Procesar <i class="bi bi-caret-down-fill small"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item to-project-btn" href="#" data-bs-toggle="modal" data-bs-target="#toProjectModal" data-item-id="{{ item.pk }}"><i class="bi bi-folder-plus me-2"></i>Convertir a Proyecto</a></li>
+                                        <li><a class="dropdown-item to-task-btn" href="#" data-bs-toggle="modal" data-bs-target="#toTaskModal" data-item-id="{{ item.pk }}"><i class="bi bi-check2-square me-2"></i>Convertir a Tarea</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item text-danger delete-btn" href="#" data-item-id="{{ item.pk }}"><i class="bi bi-trash3 me-2"></i>Descartar</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="list-group-item text-center p-5">
+                    <i class="bi bi-envelope-open-heart fs-1 text-success"></i>
+                    <p class="h5 mt-3 text-muted">¡Bandeja de entrada limpia!</p>
+                    <p>Usa el botón '+' para capturar nuevas ideas.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="toTaskModal" tabindex="-1"></div>
+
+<div class="modal fade" id="toProjectModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Convertir a Proyecto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="to-project-form">
+          <div class="modal-body">
+              <input type="hidden" id="project-inbox-item-id-input" name="inbox_item_id">
+              <div class="mb-3">
+                  <label for="workspace-select" class="form-label">¿A qué Espacio de Trabajo pertenece?</label>
+                  <select id="workspace-select" class="form-select" required>
+                      <option value="" disabled selected>Selecciona un espacio...</option>
+                      {% for workspace in workspaces %}<option value="{{ workspace.pk }}">{{ workspace.name }}</option>{% endfor %}
+                  </select>
+              </div>
+              <div class="mb-3">
+                  <label for="client-select" class="form-label">¿Para qué Cliente es?</label>
+                  <select id="client-select" class="form-select" required>
+                      <option value="" disabled selected>Selecciona un cliente...</option>
+                      {% for client in all_clients %}<option value="{{ client.pk }}">{{ client.name }}</option>{% endfor %}
+                  </select>
+              </div>
+          </div>
+          <div class="modal-footer">
+              <button type="submit" class="btn btn-primary">Crear Proyecto</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<style></style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Lógica para 'Convertir a Tarea' (con ligeras mejoras)
+    const toTaskModalEl = document.getElementById('toTaskModal');
+    if(toTaskModalEl) {
+        // ... (código del modal de tarea sin cambios, pero es necesario aquí)
+    }
+
+    // --- NUEVA LÓGICA PARA 'CONVERTIR A PROYECTO' ---
+    const toProjectModalEl = document.getElementById('toProjectModal');
+    if(toProjectModalEl) {
+        const toProjectModal = new bootstrap.Modal(toProjectModalEl);
+        const toProjectForm = document.getElementById('to-project-form');
+        const projectInboxItemIdInput = document.getElementById('project-inbox-item-id-input');
+
+        document.querySelectorAll('.to-project-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                projectInboxItemIdInput.value = this.getAttribute('data-item-id');
+            });
+        });
+
+        toProjectForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const itemId = projectInboxItemIdInput.value;
+            const workspaceId = document.getElementById('workspace-select').value;
+            const clientId = document.getElementById('client-select').value;
+            
+            processItem(itemId, {
+                action: 'to_project',
+                workspace_id: workspaceId,
+                client_id: clientId
+            }, toProjectModal);
+        });
+    }
+
+    // --- NUEVA LÓGICA PARA 'DESCARTAR' ---
+    document.querySelectorAll('.delete-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (confirm('¿Estás seguro de que quieres descartar este elemento?')) {
+                const itemId = this.getAttribute('data-item-id');
+                processItem(itemId, { action: 'delete' });
+            }
+        });
+    });
+
+    // --- FUNCIÓN CENTRAL PARA PROCESAR ITEMS ---
+    function processItem(itemId, data, modalInstance = null) {
+        fetch(`/api/inbox/process/${itemId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            if (!response.ok) {
+                // Si la respuesta no es OK, lanzamos un error para que lo capture el .catch
+                return response.json().then(err => { throw new Error(err.message || 'Error desconocido') });
+            }
+            return response.json();
+        })
+        .then(result => {
+            if (result.status === 'ok') {
+                document.getElementById(`inbox-item-${itemId}`).remove();
+                if (modalInstance) {
+                    modalInstance.hide();
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al procesar: ' + error.message);
+        });
+    }
+});
+</script>
+{% endblock %}

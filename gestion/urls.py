@@ -1,6 +1,6 @@
 # gestion/urls.py (nuevo archivo)
 from django.urls import path
-from .views import calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, mark_notifications_as_read_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view, update_planned_date_view, weekly_planner_view
+from .views import add_to_inbox_view, calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, inbox_view, mark_notifications_as_read_view, process_inbox_item_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view, update_planned_date_view, weekly_planner_view
 
 urlpatterns = [
     path('', dashboard_view, name='dashboard'),
@@ -39,6 +39,12 @@ urlpatterns = [
     path('planificador-semanal/', weekly_planner_view, name='weekly-planner'),
 
     path('api/task/update-planned-date/', update_planned_date_view, name='update-planned-date'),
+
+    # 👇 Nuevas URLs para el Inbox 👇
+    path('bandeja-de-entrada/', inbox_view, name='inbox'),
+    path('api/inbox/add/', add_to_inbox_view, name='add-to-inbox'),
+
+    path('api/inbox/process/<int:pk>/', process_inbox_item_view, name='process-inbox-item'),
 
     
 
