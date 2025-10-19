@@ -12,8 +12,8 @@
     </div>
 
     <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
                 <div class="d-flex align-items-center">
                     <div class="fs-2 text-primary me-3"><i class="bi bi-folder2-open"></i></div>
                     <div>
@@ -23,8 +23,8 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
                 <div class="d-flex align-items-center">
                     <div class="fs-2 text-warning me-3"><i class="bi bi-card-checklist"></i></div>
                     <div>
@@ -34,8 +34,8 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm p-3">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
                  <div class="d-flex align-items-center">
                     <div class="fs-2 text-danger me-3"><i class="bi bi-clock-history"></i></div>
                     <div>
@@ -43,6 +43,22 @@
                         <span class="text-muted">Vencen esta semana</span>
                     </div>
                 </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-bold">Meta Semanal</span>
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#goalModal" class="btn btn-sm btn-light py-0 px-1" title="Editar meta"><i class="bi bi-pencil"></i></a>
+                </div>
+                <div class="progress" role="progressbar" style="height: 20px;">
+                    <div class="progress-bar {% if progress_percentage >= 100 %}bg-success{% endif %}" style="width: {{ progress_percentage }}%;">
+                        <strong class="text-white">{{ tasks_completed_this_week }} / {{ weekly_goal }}</strong>
+                    </div>
+                </div>
+                {% if progress_percentage >= 100 %}
+                <small class="text-success text-center mt-1">¡Objetivo cumplido! 🎉</small>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -65,20 +81,15 @@
                                     <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">En Pausa</span>
                                 {% endif %}
                             </div>
-
-                            <p class="mb-3 text-muted small">
-                                <i class="bi bi-building"></i> {{ project.client.name }}
-                            </p>
-
+                            <p class="mb-3 text-muted small"><i class="bi bi-building"></i> {{ project.client.name }}</p>
                             <p class="small flex-grow-1">{{ project.description|truncatewords:20 }}</p>
-
                             <div class="mt-auto">
                                 <div class="d-flex justify-content-between mt-1">
                                     <small class="text-muted">Tareas: {{ project.tasks.count }}</small>
                                     <small class="text-muted fw-bold">Entrega: {{ project.due_date|date:"d M, Y" }}</small>
                                 </div>
                             </div>
-                            </div>
+                        </div>
                     </a>
                 </div>
                 {% empty %}
@@ -102,37 +113,59 @@
     </div>
 </div>
 
+<div class="modal fade" id="goalModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title">Actualizar Meta Semanal</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'dashboard' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <label for="new_goal" class="form-label">¿Cuántas tareas quieres completar esta semana?</label>
+          <input type="number" class="form-control" name="new_goal" id="new_goal" value="{{ weekly_goal }}" min="1">
+        </div>
+        <div class="modal-footer border-0">
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const ctx = document.getElementById('projectsByStatusChart');
-  
-  new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: {{ status_labels|safe }},
-      datasets: [{
-        label: 'Proyectos',
-        data: {{ status_data|safe }},
-        backgroundColor: [
-          'rgba(13, 110, 253, 0.7)',
-          'rgba(255, 193, 7, 0.7)',
-          'rgba(13, 202, 240, 0.7)',
-          'rgba(25, 135, 84, 0.7)'
-        ],
-        borderColor: '#fff',
-        borderWidth: 2
-      }]
-    },
-    options: {
-      responsive: true,
-      plugins: {
-        legend: {
-          position: 'top',
+  if (ctx) {
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: {{ status_labels|safe }},
+          datasets: [{
+            label: 'Proyectos',
+            data: {{ status_data|safe }},
+            backgroundColor: [
+              'rgba(13, 110, 253, 0.7)',
+              'rgba(255, 193, 7, 0.7)',
+              'rgba(13, 202, 240, 0.7)',
+              'rgba(25, 135, 84, 0.7)'
+            ],
+            borderColor: '#fff',
+            borderWidth: 2
+          }]
         },
-      }
-    }
-  });
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'top',
+            },
+          }
+        }
+      });
+  }
 });
 </script>
 {% endblock %}

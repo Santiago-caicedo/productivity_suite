@@ -1,9 +1,10 @@
 # gestion/views.py
 from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
-from .models import Client, Company, Notification, Project, Task
+from .models import Client, Company, Notification, Project, Task, Profile   
 from django.db.models import Count
 from django.db.models import Q
+from django.utils import timezone
 from itertools import groupby
 from operator import attrgetter
 from django.contrib.auth.decorators import login_required
@@ -16,35 +17,52 @@ from datetime import date, datetime, timedelta
 
 @login_required
 def dashboard_view(request):
-    # --- Métricas para las tarjetas ---
-    
-    # 1. Proyectos activos (no completados)
+    # --- Lógica para actualizar la meta semanal (si se envía el formulario) ---
+    if request.method == 'POST' and 'new_goal' in request.POST:
+        new_goal = request.POST.get('new_goal')
+        if new_goal.isdigit():
+            # Usamos get_or_create para máxima seguridad, aunque el signal ya debería haberlo creado.
+            profile, created = Profile.objects.get_or_create(user=request.user)
+            profile.weekly_task_goal = int(new_goal)
+            profile.save()
+            return redirect('dashboard')
+
+    # --- Lógica para las tarjetas de estadísticas ---
     active_projects = Project.objects.exclude(status='completed')
-    
-    # 2. Tareas pendientes asignadas al usuario
     pending_tasks_count = Task.objects.filter(
-        assignee=request.user, 
+        assignee=request.user,
         status__in=['pending', 'in_progress']
     ).count()
 
-    # 3. Tareas que vencen en los próximos 7 días
-    today = datetime.now().date()
-    next_week = today + timedelta(days=7)
+    today_date = date.today()
+    next_week = today_date + timedelta(days=7)
     tasks_due_soon_count = Task.objects.filter(
         assignee=request.user,
         status__in=['pending', 'in_progress'],
-        due_date__range=[today, next_week]
+        due_date__date__range=[today_date, next_week]
     ).count()
 
-    # --- Datos para el gráfico ---
+    # --- Lógica para la gamificación (Metas Semanales) ---
+    start_of_week = today_date - timedelta(days=today_date.weekday()) # Lunes de esta semana
     
-    # 4. Agregación de proyectos por estado
+    tasks_completed_this_week = Task.objects.filter(
+        assignee=request.user,
+        status='completed',
+        completed_at__date__gte=start_of_week
+    ).count()
+    
+    # Nos aseguramos de que el perfil exista antes de intentar acceder a él.
+    profile, created = Profile.objects.get_or_create(user=request.user)
+    weekly_goal = profile.weekly_task_goal
+    progress_percentage = (tasks_completed_this_week / weekly_goal * 100) if weekly_goal > 0 else 0
+
+
+    # --- Datos para el gráfico de Proyectos por Estado ---
     projects_by_status = Project.objects.values('status').annotate(count=Count('id'))
-    
-    # Formateamos los datos para que Chart.js los entienda
     status_labels = [item['status'] for item in projects_by_status]
     status_data = [item['count'] for item in projects_by_status]
 
+    # --- Contexto final para el template ---
     context = {
         'projects': active_projects,
         'active_projects_count': active_projects.count(),
@@ -52,6 +70,9 @@ def dashboard_view(request):
         'tasks_due_soon_count': tasks_due_soon_count,
         'status_labels': status_labels,
         'status_data': status_data,
+        'weekly_goal': weekly_goal,
+        'tasks_completed_this_week': tasks_completed_this_week,
+        'progress_percentage': int(progress_percentage),
     }
     return render(request, 'gestion/dashboard.html', context)
 # VISTA 2: La nueva vista para crear proyectos
@@ -153,19 +174,17 @@ def my_tasks_view(request):
 
 @login_required
 def toggle_task_status_view(request, pk):
-    # Obtenemos la tarea que se quiere modificar
-    task = get_object_or_404(Task, pk=pk)
+    task = get_object_or_404(Task, pk=pk, assignee=request.user)
 
-    # Cambiamos el estado: si está completada la ponemos pendiente, y viceversa
     if task.status == 'completed':
         task.status = 'pending'
+        task.completed_at = None # Limpiamos la fecha si se reabre la tarea
     else:
         task.status = 'completed'
+        task.completed_at = timezone.now() # Guardamos el momento exacto de la finalización
     
-    task.save() # Guardamos el cambio en la base de datos
-
-    # Redirigimos de vuelta a la página de detalle del proyecto
-    return redirect('project-detail', pk=task.project.pk)
+    task.save()
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard'))
 
 
 # VISTA 6: La nueva vista para editar una tarea
@@ -476,3 +495,5 @@ def toggle_task_focus_view(request, pk):
     
     # Redirigimos al usuario a la página de donde vino
     return redirect(request.META.get('HTTP_REFERER', 'dashboard'))
+
+
