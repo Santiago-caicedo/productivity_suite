@@ -1,0 +1,87 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Centro de Control de {{ client.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <a href="{% url 'client-list' %}" class="text-decoration-none text-muted d-inline-block mb-2"><i class="bi bi-arrow-left"></i> Volver a Clientes</a>
+        <h1 class="h2 fw-bold mb-0">{{ client.name }}</h1>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">Información de Contacto</h5>
+                    <p class="mb-1"><strong>Persona:</strong> {{ client.contact_person|default:"No especificado" }}</p>
+                    <p class="mb-1"><strong>Email:</strong> {{ client.contact_email|default:"No especificado" }}</p>
+                    <p class="mb-0"><strong>Compañía:</strong> {{ client.company.name }}</p>
+                </div>
+            </div>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Estadísticas</h5>
+                    <ul class="list-unstyled">
+                        <li class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="bi bi-folder2 text-primary me-2"></i>Total Proyectos</span>
+                            <span class="badge bg-light text-dark rounded-pill">{{ total_projects_count }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="bi bi-play-circle-fill text-info me-2"></i>Proyectos Activos</span>
+                            <span class="badge bg-light text-dark rounded-pill">{{ active_projects_count }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-check-circle-fill text-success me-2"></i>Proyectos Completados</span>
+                            <span class="badge bg-light text-dark rounded-pill">{{ completed_projects_count }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">Proyectos</h4>
+                <a href="{% url 'project-create' %}?client_id={{ client.pk }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-lg"></i> Nuevo Proyecto para este Cliente
+                </a>
+            </div>
+
+            <div class="row">
+                {% for project in projects %}
+                <div class="col-md-6 mb-4">
+                    <a href="{% url 'project-detail' pk=project.pk %}" class="text-decoration-none text-dark">
+                        <div class="card-project p-3 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="fw-bold mb-0">{{ project.name }}</h5>
+                                {% if project.status == 'active' %}
+                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Activo</span>
+                                {% elif project.status == 'planning' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill">Planificación</span>
+                                {% elif project.status == 'on_hold' %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">En Pausa</span>
+                                {% endif %}
+                            </div>
+                            <p class="small flex-grow-1">{{ project.description|truncatewords:20 }}</p>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small class="text-muted">Tareas: {{ project.tasks.count }}</small>
+                                    <small class="text-muted fw-bold">Entrega: {{ project.due_date|date:"d M, Y" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="card p-4 text-center bg-light border-0">
+                        <p class="text-muted">No hay proyectos registrados para este cliente.</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

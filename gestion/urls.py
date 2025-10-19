@@ -1,6 +1,6 @@
 # gestion/urls.py (nuevo archivo)
 from django.urls import path
-from .views import calendar_events_api, calendar_view, client_create_view, client_delete_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_edit_view, company_list_view, dashboard_view, mark_notifications_as_read_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, toggle_task_status_view, edit_task_view, delete_task_view
+from .views import calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, mark_notifications_as_read_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, toggle_task_status_view, edit_task_view, delete_task_view
 
 urlpatterns = [
     path('', dashboard_view, name='dashboard'),
@@ -12,12 +12,14 @@ urlpatterns = [
     path('task/<int:pk>/delete/', delete_task_view, name='task-delete'),
 
     path('companias/', company_list_view, name='company-list'),
+    path('companias/<int:pk>/', company_detail_view, name='company-detail'),
     path('companias/nueva/', company_create_view, name='company-create'),
     path('companias/<int:pk>/editar/', company_edit_view, name='company-edit'),
     path('companias/<int:pk>/eliminar/', company_delete_view, name='company-delete'),
 
 
     path('clientes/', client_list_view, name='client-list'),
+    path('clientes/<int:pk>/', client_detail_view, name='client-detail'),
     path('clientes/nuevo/', client_create_view, name='client-create'),
     path('clientes/<int:pk>/editar/', client_edit_view, name='client-edit'),
     path('clientes/<int:pk>/eliminar/', client_delete_view, name='client-delete'),
@@ -30,5 +32,7 @@ urlpatterns = [
     path('api/notificaciones/marcar-como-leido/', mark_notifications_as_read_view, name='mark-notifications-as-read'),
 
     path('buscar/', search_view, name='search'),
+
+    
 
 ]

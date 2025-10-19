@@ -6,49 +6,78 @@
 <div class="container-fluid">
     <h1 class="h2 fw-bold mb-4">Resultados para: <span class="text-primary">"{{ query }}"</span></h1>
 
-    <h4 class="mb-3">Proyectos ({{ projects.count }})</h4>
-    {% if projects %}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="list-group list-group-flush">
-                {% for project in projects %}
-                <a href="{% url 'project-detail' pk=project.pk %}" class="list-group-item list-group-item-action">
-                    <strong>{{ project.name }}</strong> <small class="text-muted">en {{ project.client.name }}</small>
-                </a>
-                {% endfor %}
-            </div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0">
+            <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="projects-tab" data-bs-toggle="tab" data-bs-target="#projects-tab-pane" type="button" role="tab">
+                        Proyectos <span class="badge bg-secondary rounded-pill">{{ projects.count }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks-tab-pane" type="button" role="tab">
+                        Tareas <span class="badge bg-secondary rounded-pill">{{ tasks.count }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="clients-tab" data-bs-toggle="tab" data-bs-target="#clients-tab-pane" type="button" role="tab">
+                        Clientes <span class="badge bg-secondary rounded-pill">{{ clients.count }}</span>
+                    </button>
+                </li>
+            </ul>
         </div>
-    {% else %}
-        <p class="text-muted">No se encontraron proyectos.</p>
-    {% endif %}
+        <div class="card-body">
+            <div class="tab-content" id="myTabContent">
 
-    <h4 class="mb-3">Tareas ({{ tasks.count }})</h4>
-    {% if tasks %}
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="list-group list-group-flush">
-                {% for task in tasks %}
-                <a href="{% url 'project-detail' pk=task.project.pk %}" class="list-group-item list-group-item-action">
-                    <strong>{{ task.title }}</strong> <small class="text-muted">en {{ task.project.name }}</small>
-                </a>
-                {% endfor %}
-            </div>
-        </div>
-    {% else %}
-        <p class="text-muted">No se encontraron tareas.</p>
-    {% endif %}
-
-    <h4 class="mb-3">Clientes ({{ clients.count }})</h4>
-    {% if clients %}
-        <div class="card border-0 shadow-sm">
-            <div class="list-group list-group-flush">
-                {% for client in clients %}
-                <div class="list-group-item">
-                    <strong>{{ client.name }}</strong> <small class="text-muted">de {{ client.company.name }}</small>
+                <div class="tab-pane fade show active" id="projects-tab-pane" role="tabpanel">
+                    <div class="list-group list-group-flush">
+                        {% for project in projects %}
+                        <a href="{% url 'project-detail' pk=project.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1 fw-bold"><i class="bi bi-folder2-open me-2"></i>{{ project.name }}</h6>
+                                <small>{{ project.get_status_display }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">Cliente: {{ project.client.name }}</p>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted p-2">No se encontraron proyectos.</p>
+                        {% endfor %}
+                    </div>
                 </div>
-                {% endfor %}
+
+                <div class="tab-pane fade" id="tasks-tab-pane" role="tabpanel">
+                    <div class="list-group list-group-flush">
+                        {% for task in tasks %}
+                        <a href="{% url 'project-detail' pk=task.project.pk %}" class="list-group-item list-group-item-action">
+                             <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1"><i class="bi bi-card-checklist me-2"></i>{{ task.title }}</h6>
+                                <small class="text-muted">Prioridad: {{ task.get_priority_display }}</small>
+                            </div>
+                            <p class="mb-1 small text-muted">Proyecto: {{ task.project.name }}</p>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted p-2">No se encontraron tareas.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="clients-tab-pane" role="tabpanel">
+                    <div class="list-group list-group-flush">
+                        {% for client in clients %}
+                        <a href="{% url 'client-detail' pk=client.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1"><i class="bi bi-people me-2"></i>{{ client.name }}</h6>
+                            </div>
+                            <p class="mb-1 small text-muted">Compañía: {{ client.company.name }}</p>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted p-2">No se encontraron clientes.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
             </div>
         </div>
-    {% else %}
-        <p class="text-muted">No se encontraron clientes.</p>
-    {% endif %}
+    </div>
 </div>
 {% endblock %}

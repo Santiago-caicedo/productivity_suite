@@ -15,7 +15,9 @@
                 {% for client in clients %}
                 <div class="list-group-item d-flex justify-content-between align-items-center p-3">
                     <div>
-                        <h5 class="mb-0 fw-bold">{{ client.name }}</h5>
+                        <a href="{% url 'client-detail' pk=client.pk %}" class="text-decoration-none">
+                            <h5 class="mb-0 fw-bold">{{ client.name }}</h5>
+                        </a>
                         <small class="text-muted">
                             <i class="bi bi-buildings"></i> {{ client.company.name }} &middot; 
                             <i class="bi bi-folder2-open"></i> {{ client.projects.count }} proyecto(s)

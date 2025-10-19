@@ -4,6 +4,8 @@ from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEdi
 from .models import Client, Company, Notification, Project, Task
 from django.db.models import Count
 from django.db.models import Q
+from itertools import groupby
+from operator import attrgetter
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.contrib.auth.forms import UserCreationForm
@@ -111,14 +113,40 @@ def project_detail_view(request, pk):
 
 
 # VISTA 4: La nueva vista para "Mis Tareas"
-@login_required # Este decorador asegura que solo usuarios logueados puedan ver esta página
+@login_required
 def my_tasks_view(request):
-    # Filtramos las tareas donde el 'assignee' es el usuario actual
-    # y que no estén completadas. Las ordenamos por fecha límite.
-    tasks = Task.objects.filter(assignee=request.user, status__in=['pending', 'in_progress']).order_by('due_date')
+    # --- Lógica de Filtros Mejorada ---
+    client_filter = request.GET.get('client')
+    project_filter = request.GET.get('project')
+
+    # La base siempre son todas las tareas asignadas al usuario
+    all_my_tasks = Task.objects.filter(assignee=request.user)
+
+    # Revisamos si se envió un filtro de cliente y SI NO ESTÁ VACÍO
+    if client_filter and client_filter != '':
+        all_my_tasks = all_my_tasks.filter(project__client__id=client_filter)
     
+    # Revisamos si se envió un filtro de proyecto y SI NO ESTÁ VACÍO
+    if project_filter and project_filter != '':
+        all_my_tasks = all_my_tasks.filter(project__id=project_filter)
+
+    # --- Separación en columnas (sin cambios) ---
+    pending_tasks = all_my_tasks.filter(status='pending').order_by('due_date')
+    in_progress_tasks = all_my_tasks.filter(status='in_progress').order_by('due_date')
+    completed_tasks = all_my_tasks.filter(status='completed').order_by('-due_date')[:10]
+
+    # --- Datos para los menús de filtros (sin cambios) ---
+    clients = Client.objects.all()
+    projects = Project.objects.all()
+
     context = {
-        'tasks': tasks
+        'pending_tasks': pending_tasks,
+        'in_progress_tasks': in_progress_tasks,
+        'completed_tasks': completed_tasks,
+        'clients': clients,
+        'projects': projects,
+        'selected_client': client_filter, # Pasamos el valor para que el <select> lo recuerde
+        'selected_project': project_filter,
     }
     return render(request, 'gestion/my_tasks.html', context)
 
@@ -226,15 +254,25 @@ def client_list_view(request):
     context = {'clients': clients}
     return render(request, 'gestion/client_list.html', context)
 
+# gestion/views.py
+
 @login_required
 def client_create_view(request):
+    # Obtenemos el ID de la compañía de la URL, si existe
+    company_id = request.GET.get('company_id')
+    initial_data = {}
+    if company_id:
+        initial_data['company'] = company_id
+
     if request.method == 'POST':
         form = ClientForm(request.POST)
         if form.is_valid():
             form.save()
             return redirect('client-list')
     else:
-        form = ClientForm()
+        # Pasamos los datos iniciales al formulario
+        form = ClientForm(initial=initial_data)
+        
     context = {'form': form}
     return render(request, 'gestion/client_form.html', context)
 
@@ -364,3 +402,44 @@ def search_view(request):
         'clients': clients,
     }
     return render(request, 'gestion/search_results.html', context)
+
+
+
+@login_required
+def client_detail_view(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    projects = client.projects.all()
+    
+    # --- Lógica para la tarjeta de estadísticas ---
+    completed_projects_count = projects.filter(status='completed').count()
+    active_projects_count = projects.exclude(status='completed').count()
+    
+    context = {
+        'client': client,
+        'projects': projects,
+        'total_projects_count': projects.count(),
+        'completed_projects_count': completed_projects_count,
+        'active_projects_count': active_projects_count,
+    }
+    return render(request, 'gestion/client_detail.html', context)
+
+
+
+# VISTA DE DETALLE DE COMPAÑÍA (ACTUALIZADA)
+@login_required
+def company_detail_view(request, pk):
+    company = get_object_or_404(Company, pk=pk)
+    clients = company.clients.all()
+    
+    # --- Lógica para la tarjeta de estadísticas ---
+    total_clients_count = clients.count()
+    # Contamos todos los proyectos donde el cliente pertenece a esta compañía
+    total_projects_count = Project.objects.filter(client__company=company).count()
+    
+    context = {
+        'company': company,
+        'clients': clients,
+        'total_clients_count': total_clients_count,
+        'total_projects_count': total_projects_count,
+    }
+    return render(request, 'gestion/company_detail.html', context)
