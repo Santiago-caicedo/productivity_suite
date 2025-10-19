@@ -1,6 +1,6 @@
 # gestion/urls.py (nuevo archivo)
 from django.urls import path
-from .views import calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, mark_notifications_as_read_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view
+from .views import calendar_events_api, calendar_view, client_create_view, client_delete_view, client_detail_view, client_edit_view, client_list_view, company_create_view, company_delete_view, company_detail_view, company_edit_view, company_list_view, dashboard_view, mark_notifications_as_read_view, project_create_view, project_detail_view, my_tasks_view, register_view, search_view, today_view, toggle_task_focus_view, toggle_task_status_view, edit_task_view, delete_task_view, update_planned_date_view, weekly_planner_view
 
 urlpatterns = [
     path('', dashboard_view, name='dashboard'),
@@ -35,6 +35,10 @@ urlpatterns = [
 
     path('hoy/', today_view, name='today'),
     path('task/<int:pk>/toggle-focus/', toggle_task_focus_view, name='task-toggle-focus'),
+
+    path('planificador-semanal/', weekly_planner_view, name='weekly-planner'),
+
+    path('api/task/update-planned-date/', update_planned_date_view, name='update-planned-date'),
 
     
 

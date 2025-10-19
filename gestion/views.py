@@ -1,4 +1,5 @@
 # gestion/views.py
+import json
 from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
 from .models import Client, Company, Notification, Project, Task, Profile   
@@ -470,16 +471,36 @@ def company_detail_view(request, pk):
 def today_view(request):
     today = date.today()
     
-    # Buscamos tareas que vencen hoy O que han sido marcadas para enfoque
-    tasks_for_today = Task.objects.filter(
+    # Obtenemos todas las tareas relevantes para hoy
+    all_tasks_for_today = Task.objects.filter(
         Q(assignee=request.user),
         Q(status__in=['pending', 'in_progress']),
-        Q(due_date__date=today) | Q(is_focus=True)
+        Q(due_date__date=today) | Q(is_focus=True) | Q(planned_date=today)
     ).distinct().order_by('due_date')
 
+    # --- INICIO DE LA NUEVA LÓGICA ---
+    # 1. Dividimos las tareas en dos grupos
+    focus_tasks = all_tasks_for_today.filter(is_focus=True)
+    other_tasks = all_tasks_for_today.filter(is_focus=False)
+
+    # 2. Calculamos las estadísticas para el panel de progreso
+    total_tasks_count = all_tasks_for_today.count()
+    completed_today_count = Task.objects.filter(
+        assignee=request.user,
+        status='completed',
+        completed_at__date=today
+    ).count()
+    
+    progress_percentage = ((completed_today_count / total_tasks_count) * 100) if total_tasks_count > 0 else 0
+    # --- FIN DE LA NUEVA LÓGICA ---
+
     context = {
-        'tasks': tasks_for_today,
+        'focus_tasks': focus_tasks,
+        'other_tasks': other_tasks,
         'today_date': today,
+        'total_tasks_count': total_tasks_count,
+        'completed_today_count': completed_today_count,
+        'progress_percentage': int(progress_percentage),
     }
     return render(request, 'gestion/today.html', context)
 
@@ -497,3 +518,53 @@ def toggle_task_focus_view(request, pk):
     return redirect(request.META.get('HTTP_REFERER', 'dashboard'))
 
 
+@login_required
+def weekly_planner_view(request):
+    today = date.today()
+    start_of_next_week = today + timedelta(days=-today.weekday(), weeks=1)
+    end_of_next_week = start_of_next_week + timedelta(days=6)
+
+    # 1. Obtenemos TODAS las tareas relevantes para la próxima semana
+    tasks_for_week = Task.objects.filter(
+        assignee=request.user,
+        status__in=['pending', 'in_progress'],
+        due_date__date__range=[start_of_next_week, end_of_next_week]
+    ).order_by('due_date')
+
+    # 2. Separamos las tareas: las que no tienen fecha planificada van a la lista inicial
+    unplanned_tasks = tasks_for_week.filter(planned_date__isnull=True)
+
+    # 3. Preparamos las columnas de los días, cada una con sus tareas ya planificadas
+    week_days_with_tasks = []
+    for i in range(7):
+        current_day = start_of_next_week + timedelta(days=i)
+        # Buscamos las tareas que ya han sido asignadas a este día
+        tasks_for_this_day = tasks_for_week.filter(planned_date=current_day)
+        week_days_with_tasks.append((current_day, tasks_for_this_day))
+
+    context = {
+        'unplanned_tasks': unplanned_tasks,
+        'week_days_with_tasks': week_days_with_tasks,
+        'start_of_next_week': start_of_next_week,
+        'end_of_next_week': end_of_next_week,
+    }
+    return render(request, 'gestion/weekly_planner.html', context)
+
+
+
+@login_required
+def update_planned_date_view(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            task_id = data.get('task_id')
+            new_date = data.get('new_date')
+            
+            task = Task.objects.get(pk=task_id, assignee=request.user)
+            task.planned_date = new_date
+            task.save()
+            
+            return JsonResponse({'status': 'ok', 'message': 'Fecha actualizada.'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    return JsonResponse({'status': 'error', 'message': 'Método no permitido'}, status=405)

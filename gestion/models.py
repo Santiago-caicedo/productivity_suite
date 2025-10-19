@@ -81,6 +81,7 @@ class Task(models.Model):
     assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks", verbose_name="Responsable")
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True, verbose_name="Fecha de Finalización")
+    planned_date = models.DateField(null=True, blank=True, verbose_name="Fecha Planificada")
     
     class Meta:
         verbose_name = "Tarea"

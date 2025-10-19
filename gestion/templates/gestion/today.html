@@ -1,42 +1,50 @@
 {% extends 'gestion/base.html' %}
 
-{% block title %}Enfoque de Hoy{% endblock %}
+{% block title %}Agenda para Hoy{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
     <div class="mb-4">
-        <h1 class="h2 fw-bold mb-0">Enfoque para Hoy</h1>
+        <h1 class="h2 fw-bold mb-0">Agenda del Día</h1>
         <p class="text-muted">{{ today_date|date:"l, d \d\e F" }}</p>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-            <p class="card-subtitle mb-3">Estas son las tareas que vencen hoy o que has marcado como prioritarias.</p>
-            <div class="list-group list-group-flush">
-                {% for task in tasks %}
-                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                    <a href="{% url 'task-toggle-status' pk=task.pk %}" class="text-decoration-none text-dark d-flex align-items-center">
-                        <input class="form-check-input me-3" type="checkbox" {% if task.status == 'completed' %}checked{% endif %} disabled>
-                        <div>
-                            <span class="fw-medium">{{ task.title }}</span>
-                            <br>
-                            <small class="text-muted">
-                                <i class="bi bi-folder2-open"></i> {{ task.project.name }}
-                            </small>
-                        </div>
-                    </a>
-                    <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light">
-                        <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
-                    </a>
-                </div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h5 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Foco Principal</h5>
+            <div class="list-group mb-4">
+                {% for task in focus_tasks %}
+                    {% include 'gestion/partials/today_task_item.html' with task=task %}
                 {% empty %}
-                <div class="list-group-item text-center p-5">
-                    <p class="h5 text-muted">¡Todo despejado!</p>
-                    <p>No tienes tareas para hoy. Marca alguna con una estrella ⭐ para añadirla aquí.</p>
-                </div>
+                    <div class="list-group-item text-muted small">Marca una tarea con una estrella ⭐ para añadirla aquí.</div>
                 {% endfor %}
+            </div>
+
+            <h5 class="fw-bold mb-3"><i class="bi bi-calendar2-check me-2"></i>Agenda del Día</h5>
+            <div class="list-group">
+                {% for task in other_tasks %}
+                    {% include 'gestion/partials/today_task_item.html' with task=task %}
+                {% empty %}
+                     <div class="list-group-item text-muted small">No hay otras tareas para hoy.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Progreso del Día</h5>
+                    <p class="h1 fw-bold">{{ completed_today_count }} <span class="h5 text-muted">/ {{ total_tasks_count }}</span></p>
+                    <p class="text-muted">Tareas completadas hoy</p>
+                    <div class="progress" role="progressbar" style="height: 10px;">
+                        <div class="progress-bar" style="width: {{ progress_percentage }}%;"></div>
+                    </div>
+                    {% if progress_percentage == 100 and total_tasks_count > 0 %}
+                        <p class="text-success mt-2 fw-bold">¡Excelente! Día completado. 🎉</p>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
 </div>
-{% endblock %}
+{% endblock %}  

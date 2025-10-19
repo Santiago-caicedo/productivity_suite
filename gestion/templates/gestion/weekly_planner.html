@@ -1,0 +1,101 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Planificador Semanal{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/dragula/3.7.3/dragula.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dragula/3.7.3/dragula.min.js"></script>
+
+<div class="container-fluid">
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-0">Planificador Semanal</h1>
+        <p class="text-muted">Organiza tus tareas para la semana del <strong>{{ start_of_next_week|date:"d M" }}</strong> al <strong>{{ end_of_next_week|date:"d M" }}</strong>.</p>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Tareas de la Semana ({{ unplanned_tasks.count }})</h5>
+                    <div id="task-list" class="planner-column">
+                        {% for task in unplanned_tasks %}
+                        <div class="planner-card" data-task-id="{{ task.pk }}">
+                            <strong>{{ task.title }}</strong><br>
+                            <small class="text-muted">{{ task.project.name }}</small>
+                        </div>
+                        {% empty %}
+                        <small class="text-muted p-2">No hay tareas sin planificar para la próxima semana.</small>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="row g-3">
+                {% for day, tasks_for_day in week_days_with_tasks %}
+                <div class="col">
+                     <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <h6 class="text-center fw-bold text-muted">{{ day|date:"l" }}</h6>
+                            <p class="text-center small mb-2">{{ day|date:"d M" }}</p>
+                            <div class="planner-column" data-day="{{ day|date:'Y-m-d' }}">
+                                {% for task in tasks_for_day %}
+                                <div class="planner-card" data-task-id="{{ task.pk }}">
+                                    <strong>{{ task.title }}</strong><br>
+                                    <small class="text-muted">{{ task.project.name }}</small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .gu-mirror { background-color: #e3f2fd !important; border: 1px dashed #0d6efd; }
+    .planner-column { min-height: 400px; background-color: #f8f9fa; border-radius: 0.375rem; padding: 0.5rem; }
+    .planner-card { cursor: grab; background-color: white; border: 1px solid #eee; border-radius: 0.375rem; padding: 0.75rem; margin-bottom: 0.5rem; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var containers = Array.from(document.querySelectorAll('.planner-column'));
+    
+    dragula(containers).on('drop', function (el, target, source, sibling) {
+        var taskId = el.getAttribute('data-task-id');
+        var targetDate = target.getAttribute('data-day');
+        
+        // Si se mueve de vuelta a la lista inicial, la fecha planificada debe ser nula
+        if (target.id === 'task-list') {
+            targetDate = null;
+        }
+
+        fetch("{% url 'update-planned-date' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                task_id: taskId,
+                new_date: targetDate
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                console.log('¡Guardado!', data.message);
+            } else {
+                console.error('Error al guardar:', data.message);
+                source.appendChild(el); // Devuelve la tarea a su origen si hay un error
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

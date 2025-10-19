@@ -19,10 +19,15 @@
         </p>
         
         <div class="d-flex justify-content-between align-items-center">
-            <small class="text-muted">
-                <i class="bi bi-calendar-event"></i> {{ task.due_date|date:"d M, Y" }}
-            </small>
-            
+            {% if task.planned_date %}
+                <small class="text-primary fw-bold">
+                    <i class="bi bi-pin-angle-fill"></i> Planificada: {{ task.planned_date|date:"d M, Y" }}
+                </small>
+            {% else %}
+                <small class="text-muted">
+                    <i class="bi bi-calendar-event"></i> Límite: {{ task.due_date|date:"d M, Y" }}
+                </small>
+            {% endif %}
             <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light py-0 px-1" title="Marcar para Hoy">
                 <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
             </a>

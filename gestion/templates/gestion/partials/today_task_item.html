@@ -1,0 +1,15 @@
+<div class="list-group-item d-flex justify-content-between align-items-center p-3">
+    <a href="{% url 'task-toggle-status' pk=task.pk %}" class="text-decoration-none text-dark d-flex align-items-center">
+        <input class="form-check-input me-3" type="checkbox" {% if task.status == 'completed' %}checked{% endif %} disabled>
+        <div>
+            <span class="fw-medium">{{ task.title }}</span>
+            <br>
+            <small class="text-muted">
+                <i class="bi bi-folder2-open"></i> {{ task.project.name }}
+            </small>
+        </div>
+    </a>
+    <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light" title="Marcar como Foco">
+        <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
+    </a>
+</div>
