@@ -85,3 +85,25 @@ class Task(models.Model):
 
     def __str__(self):
         return self.title
+
+
+
+class Notification(models.Model):
+    # A qué usuario pertenece la notificación
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
+    # El mensaje que se mostrará
+    message = models.CharField(max_length=255)
+    # Un enlace opcional para ir al recurso relevante (ej. un proyecto)
+    link = models.URLField(blank=True, null=True)
+    # Para saber si el usuario ya la vio
+    is_read = models.BooleanField(default=False)
+    # Cuándo se creó la notificación
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at'] # Las más nuevas primero
+        verbose_name = "Notificación"
+        verbose_name_plural = "Notificaciones"
+
+    def __str__(self):
+        return self.message

@@ -1,7 +1,7 @@
 # gestion/views.py
 from django.shortcuts import render, get_object_or_404, redirect
 from .forms import ClientForm, CompanyForm, ProjectForm, TaskCreateForm, TaskEditForm
-from .models import Client, Company, Project, Task
+from .models import Client, Company, Notification, Project, Task
 from django.db.models import Count
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -80,6 +80,13 @@ def project_detail_view(request, pk):
             task.project = project
             task.assignee = request.user 
             task.save()
+
+            Notification.objects.create(
+                user=task.assignee,
+                message=f"Nueva tarea asignada: '{task.title}' en el proyecto '{project.name}'.",
+                link=reverse('project-detail', args=[project.pk])
+            )
+            
             return redirect('project-detail', pk=project.pk)
     else:
         form = TaskCreateForm()
@@ -312,3 +319,15 @@ def register_view(request):
         form = UserCreationForm()
     
     return render(request, 'registration/register.html', {'form': form})
+
+
+
+# VISTA DE API PARA MARCAR NOTIFICACIONES COMO LEÍDAS
+@login_required
+def mark_notifications_as_read_view(request):
+    if request.method == 'POST':
+        # Buscamos todas las notificaciones no leídas del usuario y las actualizamos
+        request.user.notifications.filter(is_read=False).update(is_read=True)
+        return JsonResponse({'status': 'ok'})
+    # Si no es POST, devolvemos un error
+    return JsonResponse({'status': 'error', 'message': 'Invalid request method'}, status=405)

@@ -44,7 +44,6 @@
             margin-right: 1rem;
             font-size: 1.2rem;
         }
-        /* ESTILOS PARA LA TARJETA DEL PROYECTO */
         .card-project {
             background-color: white;
             border: 1px solid #EAEAEA;
@@ -55,55 +54,127 @@
             transform: translateY(-3px);
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -10px;
+            padding: 5px 8px;
+            border-radius: 50%;
+            background: red;
+            color: white;
+            font-size: 0.7rem;
+        }
     </style>
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <a class="navbar-brand fw-bold fs-4" href="{% url 'dashboard' %}">🚀 Productiv.</a>
+    <aside class="sidebar d-flex flex-column">
+        <div>
+            <div class="sidebar-header">
+                <a class="navbar-brand fw-bold fs-4" href="{% url 'dashboard' %}">🚀 Productiv.</a>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                        <i class="bi bi-columns-gap"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'my-tasks' %}active{% endif %}" href="{% url 'my-tasks' %}">
+                        <i class="bi bi-card-checklist"></i>Mis Tareas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}" href="{% url 'calendar' %}">
+                        <i class="bi bi-calendar-week"></i>Calendario
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'company' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'company-list' %}">
+                        <i class="bi bi-buildings"></i> Compañías
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'client-list' %}">
+                        <i class="bi bi-people"></i> Clientes
+                    </a>
+                </li>
+            </ul>
         </div>
-        <ul class="nav flex-column">
-            <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
-                    <i class="bi bi-columns-gap"></i>Dashboard
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'my-tasks' %}active{% endif %}" href="{% url 'my-tasks' %}">
-                    <i class="bi bi-card-checklist"></i>Mis Tareas
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}" href="{% url 'calendar' %}">
-                    <i class="bi bi-calendar-week"></i>Calendario
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if 'company' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'company-list' %}">
-                    <i class="bi bi-buildings"></i> Compañías
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'client-list' %}">
-                    <i class="bi bi-people"></i> Clientes
-                </a>
-            </li>
-            <li class="nav-item mt-auto">
-                <form action="{% url 'logout' %}" method="post" class="w-100">
-                    {% csrf_token %}
-                    <button type="submit" class="nav-link text-start w-100 border-0 bg-transparent">
-                        <i class="bi bi-box-arrow-left"></i>Cerrar Sesión
-                    </button>
-                </form>
-            </li>
-        </ul>
+        
+        <div class="mt-auto">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <form action="{% url 'logout' %}" method="post" class="w-100">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-link text-start w-100 border-0 bg-transparent">
+                            <i class="bi bi-box-arrow-left"></i>Cerrar Sesión
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
     </aside>
 
     <main class="main-content">
+        <header class="d-flex justify-content-end align-items-center mb-4">
+            <div class="dropdown">
+                <button class="btn btn-light position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-bell-fill"></i>
+                    {% if unread_notifications_count > 0 %}
+                        <span class="notification-badge">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" style="width: 300px;">
+                    {% for notification in unread_notifications %}
+                        <li>
+                            <a class="dropdown-item text-wrap" href="{{ notification.link }}">
+                                <small>{{ notification.message }}</small>
+                            </a>
+                        </li>
+                    {% empty %}
+                        <li><a class="dropdown-item disabled" href="#">No tienes notificaciones nuevas.</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </header>
+        
         {% block content %}{% endblock %}
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Obtenemos el botón del dropdown de notificaciones
+        var notificationDropdown = document.querySelector('.dropdown button');
+        // Obtenemos el badge del contador
+        var notificationBadge = document.querySelector('.notification-badge');
+
+        if (notificationDropdown) {
+            // Escuchamos el evento que se dispara JUSTO ANTES de que el dropdown se muestre
+            notificationDropdown.addEventListener('show.bs.dropdown', function () {
+                
+                // Si el contador existe (es decir, hay notificaciones no leídas)
+                if (notificationBadge) {
+                    // Enviamos una petición POST a nuestra API
+                    fetch("{% url 'mark-notifications-as-read' %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}', // Token de seguridad de Django
+                            'Content-Type': 'application/json'
+                        },
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'ok') {
+                            // Si el servidor confirma, eliminamos el contador visualmente
+                            notificationBadge.remove();
+                        }
+                    });
+                }
+            });
+        }
+    });
+    </script>
 </body>
 </html>
