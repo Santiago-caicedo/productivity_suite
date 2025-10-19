@@ -80,11 +80,16 @@
                     <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
                 </div>
             </form>
-            
+
             <ul class="nav flex-column">
                 <li class="nav-item">
                     <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
                         <i class="bi bi-columns-gap"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'today' %}active{% endif %}" href="{% url 'today' %}">
+                        <i class="bi bi-brightness-high-fill"></i>Hoy
                     </a>
                 </li>
                 <li class="nav-item">

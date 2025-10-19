@@ -12,7 +12,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.urls import reverse_lazy
 from django.views import generic
 from django.urls import reverse
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 @login_required
 def dashboard_view(request):
@@ -443,3 +443,36 @@ def company_detail_view(request, pk):
         'total_projects_count': total_projects_count,
     }
     return render(request, 'gestion/company_detail.html', context)
+
+
+
+# VISTA PARA LA PÁGINA "HOY"
+@login_required
+def today_view(request):
+    today = date.today()
+    
+    # Buscamos tareas que vencen hoy O que han sido marcadas para enfoque
+    tasks_for_today = Task.objects.filter(
+        Q(assignee=request.user),
+        Q(status__in=['pending', 'in_progress']),
+        Q(due_date__date=today) | Q(is_focus=True)
+    ).distinct().order_by('due_date')
+
+    context = {
+        'tasks': tasks_for_today,
+        'today_date': today,
+    }
+    return render(request, 'gestion/today.html', context)
+
+
+# VISTA PARA MARCAR/DESMARCAR UNA TAREA CON LA ESTRELLA (⭐)
+@login_required
+def toggle_task_focus_view(request, pk):
+    task = get_object_or_404(Task, pk=pk, assignee=request.user)
+    
+    # Cambiamos el estado: si está en focus lo quitamos, y viceversa
+    task.is_focus = not task.is_focus
+    task.save()
+    
+    # Redirigimos al usuario a la página de donde vino
+    return redirect(request.META.get('HTTP_REFERER', 'dashboard'))

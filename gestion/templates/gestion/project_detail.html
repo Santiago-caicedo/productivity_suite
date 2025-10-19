@@ -61,6 +61,9 @@
                                 </div>
                             </a>
                             <div class="dropdown">
+                                <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light me-1">
+                                    <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
+                                </a>
                                 <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <i class="bi bi-three-dots"></i>
                                 </button>

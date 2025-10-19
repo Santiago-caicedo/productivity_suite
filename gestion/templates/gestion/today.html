@@ -1,0 +1,42 @@
+{% extends 'gestion/base.html' %}
+
+{% block title %}Enfoque de Hoy{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <h1 class="h2 fw-bold mb-0">Enfoque para Hoy</h1>
+        <p class="text-muted">{{ today_date|date:"l, d \d\e F" }}</p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <p class="card-subtitle mb-3">Estas son las tareas que vencen hoy o que has marcado como prioritarias.</p>
+            <div class="list-group list-group-flush">
+                {% for task in tasks %}
+                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+                    <a href="{% url 'task-toggle-status' pk=task.pk %}" class="text-decoration-none text-dark d-flex align-items-center">
+                        <input class="form-check-input me-3" type="checkbox" {% if task.status == 'completed' %}checked{% endif %} disabled>
+                        <div>
+                            <span class="fw-medium">{{ task.title }}</span>
+                            <br>
+                            <small class="text-muted">
+                                <i class="bi bi-folder2-open"></i> {{ task.project.name }}
+                            </small>
+                        </div>
+                    </a>
+                    <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light">
+                        <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="list-group-item text-center p-5">
+                    <p class="h5 text-muted">¡Todo despejado!</p>
+                    <p>No tienes tareas para hoy. Marca alguna con una estrella ⭐ para añadirla aquí.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,20 +1,31 @@
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body p-3">
-        <div class="d-flex justify-content-between">
-            <a href="{% url 'project-detail' pk=task.project.pk %}" class="fw-bold text-dark text-decoration-none">{{ task.title }}</a>
+        <div class="d-flex justify-content-between align-items-start">
+            <a href="{% url 'project-detail' pk=task.project.pk %}" class="fw-bold text-dark text-decoration-none me-2">{{ task.title }}</a>
+            
             {% if task.priority == 'critical' %}
                 <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill">Crítica</span>
             {% elif task.priority == 'high' %}
                 <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Alta</span>
+            {% elif task.priority == 'medium' %}
+                 <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">Media</span>
+            {% else %}
+                 <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Baja</span>
             {% endif %}
         </div>
-        <p class="small text-muted mb-2">
+        
+        <p class="small text-muted mb-2 mt-1">
             <i class="bi bi-folder2-open"></i> {{ task.project.name }}
         </p>
+        
         <div class="d-flex justify-content-between align-items-center">
             <small class="text-muted">
                 <i class="bi bi-calendar-event"></i> {{ task.due_date|date:"d M, Y" }}
             </small>
-            </div>
+            
+            <a href="{% url 'task-toggle-focus' pk=task.pk %}" class="btn btn-sm btn-light py-0 px-1" title="Marcar para Hoy">
+                <i class="bi bi-star{% if task.is_focus %}-fill text-warning{% endif %}"></i>
+            </a>
+        </div>
     </div>
 </div>

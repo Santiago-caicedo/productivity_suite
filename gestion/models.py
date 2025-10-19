@@ -75,6 +75,7 @@ class Task(models.Model):
     due_date = models.DateTimeField(verbose_name="Fecha y Hora Límite", null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Estado")
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='medium', verbose_name="Prioridad")
+    is_focus = models.BooleanField(default=False, verbose_name="Enfoque Hoy")
     assignee = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks", verbose_name="Responsable")
     created_at = models.DateTimeField(auto_now_add=True)
     
